@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { parseOrderPricingResult, parsePricingMechanism } from "@/utils/pricingEngine";
@@ -63,7 +63,9 @@ function useDebouncedValue<T>(value: T, delay = 250): { value: T; isCurrent: boo
 }
 
 export function useOrderPricing(itemCount: number, shoppingBill: number, enabled = true) {
-  const debounced = useDebouncedValue({ itemCount, shoppingBill });
+  // Keep identity stable across renders; a fresh object restarts the debounce forever.
+  const inputs = useMemo(() => ({ itemCount, shoppingBill }), [itemCount, shoppingBill]);
+  const debounced = useDebouncedValue(inputs);
   const isReady = enabled && itemCount > 0 && shoppingBill >= 0;
   const query = useQuery({
     queryKey: [ORDER_PRICING_QUERY_KEY, debounced.value.itemCount, debounced.value.shoppingBill],

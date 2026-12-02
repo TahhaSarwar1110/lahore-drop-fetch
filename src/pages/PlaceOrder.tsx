@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/dialog";
 import { z } from "zod";
 import { useOrderPricing } from "@/hooks/usePricingEngine";
+import { formatPkr, getOrderPricingState } from "@/utils/pricingEngine";
 import type { Json } from "@/integrations/supabase/types";
 import { useOperatingCities } from "@/hooks/useOperatingCities";
 import { isAvailableOriginCity } from "@/utils/operatingCities";
@@ -135,6 +136,7 @@ const PlaceOrder = () => {
   const { toast } = useToast();
   const shoppingBillPkr = Math.round(orderItems.reduce((total, item) => total + getItemTotalPrice(item.itemData), 0));
   const { pricing, isLoading: pricingLoading, isError: pricingError, refetch: refetchPricing } = useOrderPricing(orderItems.length, shoppingBillPkr, isAuthenticated);
+  const { canPlaceOrder, minimum, shortfall } = getOrderPricingState(pricing, shoppingBillPkr, pricingLoading, pricingError);
   const { data: operatingCities = [], isLoading: citiesLoading, isError: citiesError, refetch: reloadCities } = useOperatingCities(false, isAuthenticated);
 
   useEffect(() => {
@@ -246,6 +248,8 @@ const PlaceOrder = () => {
       });
       return;
     }
+
+    if (!canPlaceOrder) return;
 
     submittingRef.current = true;
     setLoading(true);
@@ -584,26 +588,31 @@ const PlaceOrder = () => {
                         <span className="text-sm font-bold">PKR {shoppingBillPkr.toLocaleString()}</span>
                       </div>
 
-                      <div className="flex justify-between items-center gap-3 py-2 border-b border-border/50">
+                      {pricingLoading && <p role="status" className="text-sm text-muted-foreground">Checking order eligibility…</p>}
+                      {canPlaceOrder && <div className="flex justify-between items-center gap-3 py-2 border-b border-border/50">
                         <div>
                           <span className="text-sm text-muted-foreground block">Delivery & Service Charges</span>
                           {pricing?.allowed && <span className="text-xs text-muted-foreground/70">{pricing.mechanism_name} · {pricing.applied_tier}</span>}
                         </div>
-                        <span className="text-sm font-bold shrink-0">{pricingLoading ? "Calculating…" : pricing?.service_charge_pkr != null ? `PKR ${pricing.service_charge_pkr.toLocaleString()}` : "—"}</span>
-                      </div>
+                        <span className="text-sm font-bold shrink-0">{pricing?.service_charge_pkr != null ? `PKR ${pricing.service_charge_pkr.toLocaleString()}` : "—"}</span>
+                      </div>}
                       {pricingError && <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm"><p className="text-destructive">Could not calculate the current charge.</p><Button variant="outline" size="sm" className="mt-2" onClick={() => refetchPricing()}>Retry pricing</Button></div>}
-                      {pricing && !pricing.allowed && <div role="alert" className="rounded-xl border border-secondary/30 bg-secondary/5 p-3 text-sm text-foreground">{pricing.message}</div>}
+                      {shortfall > 0 && minimum !== null ? (
+                        <div role="alert" className="rounded-xl border border-secondary/30 bg-secondary/5 p-3 text-sm text-foreground">
+                          Minimum order price is {formatPkr(minimum)}. Please add more items worth at least {formatPkr(shortfall)} to place your order.
+                        </div>
+                      ) : pricing && !pricing.allowed && <div role="alert" className="rounded-xl border border-secondary/30 bg-secondary/5 p-3 text-sm text-foreground">{pricing.message}</div>}
 
-                      <div className="flex justify-between items-center py-3 bg-primary/5 rounded-xl px-3 -mx-1">
+                      {canPlaceOrder && <div className="flex justify-between items-center py-3 bg-primary/5 rounded-xl px-3 -mx-1">
                         <span className="font-semibold text-sm">
                           {deliveryType === "within_city" ? "Grand Total" : "Total Payable Now"}
                         </span>
                         <span className="text-lg font-bold text-primary">
                           {pricing?.allowed && pricing.initial_payable_pkr != null ? `PKR ${pricing.initial_payable_pkr.toLocaleString()}` : "—"}
                         </span>
-                      </div>
+                      </div>}
 
-                      {deliveryType !== "within_city" && (
+                      {canPlaceOrder && deliveryType !== "within_city" && (
                         <p className="text-xs text-muted-foreground italic pt-1">
                           * Delivery charges will be billed separately after your goods are purchased and weighed.
                         </p>
@@ -643,7 +652,7 @@ const PlaceOrder = () => {
                     onClick={handleSubmitOrder}
                     className="w-full mobile-button h-14 text-base bg-secondary text-secondary-foreground hover:bg-secondary/90 shadow-glow-accent"
                     size="lg"
-                    disabled={loading || orderPlaced || citiesLoading || citiesError || !deliveryFromCity || pricingLoading || pricingError || !pricing?.allowed}
+                    disabled={loading || orderPlaced || citiesLoading || citiesError || !deliveryFromCity || !canPlaceOrder}
                     loading={loading}
                   >
                     {loading ? "Placing Order..." : "Submit Order"}

@@ -59,6 +59,18 @@ export const parsePricingMechanism = (row: Tables<"pricing_mechanisms">): Pricin
 
 export const parseOrderPricingResult = (value: Json): OrderPricingResult => value as unknown as OrderPricingResult;
 
+/** Presentation eligibility uses only a current, successful server quote. */
+export const getOrderPricingState = (pricing: OrderPricingResult | undefined, shoppingBill: number, pending: boolean, failed: boolean) => {
+  const current = !pending && !failed && pricing?.shopping_bill_pkr === shoppingBill;
+  const minimum = current ? pricing?.minimum_order_pkr ?? null : null;
+  const shortfall = minimum === null ? 0 : Math.max(0, minimum - shoppingBill);
+  return {
+    canPlaceOrder: Boolean(current && pricing?.allowed && shortfall === 0),
+    minimum,
+    shortfall,
+  };
+};
+
 export const clonePricingConfig = <T extends PricingConfig>(config: T): T => JSON.parse(JSON.stringify(config)) as T;
 
 export const itemTierLabel = (tier: ItemPricingTier): string => {

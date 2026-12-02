@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { validatePricingConfiguration, withGeneratedTierLabels, type ItemPricingConfig, type ValuePricingConfig } from "../src/utils/pricingEngine";
+import { getOrderPricingState, validatePricingConfiguration, withGeneratedTierLabels, type ItemPricingConfig, type ValuePricingConfig, type OrderPricingResult } from "../src/utils/pricingEngine";
 
 const itemConfig = (): ItemPricingConfig => ({
   tiers: [
@@ -17,6 +17,34 @@ const valueConfig = (): ValuePricingConfig => ({
     { min_pkr: 10001, max_pkr: 20000, price_pkr: 1500, label: "" },
     { min_pkr: 20001, max_pkr: null, price_pkr: 2500, label: "" },
   ],
+});
+
+const quote = (bill: number, minimum = 3500): OrderPricingResult => ({
+  allowed: bill >= minimum, mechanism_type: "ORDER_VALUE_BASED", mechanism_name: "Order value",
+  shopping_bill_pkr: bill, minimum_order_pkr: minimum, applied_tier: bill >= minimum ? "First tier" : null,
+  service_charge_pkr: bill >= minimum ? 500 : null, initial_payable_pkr: bill >= minimum ? bill + 500 : null, message: null,
+});
+
+describe("Place Order minimum eligibility", () => {
+  test("Rs. 2,500 bill is blocked with Rs. 1,000 shortfall against configured Rs. 3,500 minimum", () => {
+    expect(getOrderPricingState(quote(2500), 2500, false, false)).toEqual({ canPlaceOrder: false, minimum: 3500, shortfall: 1000 });
+  });
+  test("uses a changed configured minimum rather than a fixed amount", () => {
+    expect(getOrderPricingState(quote(4000, 5000), 4000, false, false)).toEqual({ canPlaceOrder: false, minimum: 5000, shortfall: 1000 });
+  });
+  test("enables submission and charges at the minimum and above it", () => {
+    for (const bill of [3500, 3501, 5000]) expect(getOrderPricingState(quote(bill), bill, false, false).canPlaceOrder).toBe(true);
+  });
+  test("hides charges and blocks submission while quotes are pending, failed or stale", () => {
+    expect(getOrderPricingState(quote(3500), 2500, false, false).canPlaceOrder).toBe(false);
+    expect(getOrderPricingState(quote(3500), 3500, true, false).canPlaceOrder).toBe(false);
+    expect(getOrderPricingState(quote(3500), 3500, false, true).canPlaceOrder).toBe(false);
+  });
+  test("item-based pricing without a minimum still requires server approval", () => {
+    const itemQuote = { ...quote(1000), mechanism_type: "ITEM_BASED" as const, minimum_order_pkr: null, allowed: true };
+    expect(getOrderPricingState(itemQuote, 1000, false, false).canPlaceOrder).toBe(true);
+    expect(getOrderPricingState({ ...itemQuote, allowed: false }, 1000, false, false).canPlaceOrder).toBe(false);
+  });
 });
 
 describe("pricing configuration validation", () => {
