@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { ArrowLeft, Package, User, MapPin, Clock, Image as ImageIcon } from "lucide-react";
+import { ArrowLeft, Package, User, MapPin, Clock, Image as ImageIcon, ReceiptText } from "lucide-react";
+import { getGoodsOrderTotal } from "@/utils/orderFinancials";
 
 interface OrderItem {
   id: string;
@@ -34,6 +35,16 @@ interface OrderDetails {
   delivery_address: string;
   delivery_from_city: string | null;
   status: string;
+  order_total_pkr: number | null;
+  additional_charges: number | null;
+  charges_description: string | null;
+  delivery_charges: number;
+  pricing_mechanism_type: string | null;
+  pricing_mechanism_name: string | null;
+  pricing_tier_label: string | null;
+  pricing_shopping_bill_pkr: number | null;
+  pricing_service_charge_pkr: number | null;
+  pricing_initial_payable_pkr: number | null;
   profiles: {
     full_name: string;
     phone: string;
@@ -97,6 +108,12 @@ const AdminOrderDetails = () => {
     return null;
   }
 
+  const additionalCharges = Math.round(Number(order.additional_charges ?? 0));
+  const shoppingBill = order.pricing_shopping_bill_pkr ?? (order.order_total_pkr == null ? null : getGoodsOrderTotal(order.order_total_pkr, additionalCharges));
+  const initialServiceCharge = order.pricing_service_charge_pkr ?? additionalCharges;
+  const initialPayable = order.pricing_initial_payable_pkr ?? order.order_total_pkr;
+  const separateDelivery = Math.round(Number(order.delivery_charges ?? 0));
+
   return (
     <div className="min-h-screen flex flex-col bg-background">
       <Header />
@@ -159,6 +176,23 @@ const AdminOrderDetails = () => {
                 <p>{order.delivery_address}</p>
               </div>
               {order.delivery_from_city && <div><p className="text-sm text-muted-foreground">Deliver From City</p><p className="break-words">{order.delivery_from_city}</p></div>}
+            </CardContent>
+          </Card>
+
+          <Card className="border-border md:col-span-2">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2"><ReceiptText className="h-5 w-5 text-primary" />Pricing & Amounts</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div><p className="text-sm text-muted-foreground">Shopping bill at placement</p><p className="font-semibold">{shoppingBill == null ? "Not saved on this legacy order" : `Rs. ${shoppingBill.toLocaleString()}`}</p></div>
+                <div><p className="text-sm text-muted-foreground">Applied pricing mechanism</p><p className="font-semibold">{order.pricing_mechanism_name ?? "Legacy Item-Based Pricing"}</p>{!order.pricing_mechanism_type && <p className="text-xs text-muted-foreground">Derived from the saved historical charge</p>}</div>
+                <div><p className="text-sm text-muted-foreground">Applied pricing tier</p><p className="font-semibold">{order.pricing_tier_label ?? order.charges_description ?? "Saved historical pricing"}</p></div>
+                <div><p className="text-sm text-muted-foreground">Initial service & delivery charge</p><p className="font-semibold">Rs. {initialServiceCharge.toLocaleString()}</p></div>
+                <div><p className="text-sm text-muted-foreground">Initial payable amount</p><p className="font-semibold">{initialPayable == null ? "Not saved" : `Rs. ${initialPayable.toLocaleString()}`}</p></div>
+                <div><p className="text-sm text-muted-foreground">Separate third-party delivery</p><p className="font-semibold">Rs. {separateDelivery.toLocaleString()}</p></div>
+                <div className="rounded-lg bg-primary/5 p-3 sm:col-span-2 lg:col-span-3"><p className="text-sm text-muted-foreground">Current order amount {separateDelivery > 0 ? "including separate delivery" : ""}</p><p className="text-lg font-bold text-primary">{order.order_total_pkr == null ? "Not saved" : `Rs. ${(order.order_total_pkr + separateDelivery).toLocaleString()}`}</p></div>
+              </div>
             </CardContent>
           </Card>
 

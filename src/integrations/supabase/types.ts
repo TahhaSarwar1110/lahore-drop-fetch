@@ -667,6 +667,12 @@ export type Database = {
           payment_verification: string
           payment_verified_at: string | null
           payment_verified_by: string | null
+          pricing_initial_payable_pkr: number | null
+          pricing_mechanism_name: string | null
+          pricing_mechanism_type: string | null
+          pricing_service_charge_pkr: number | null
+          pricing_shopping_bill_pkr: number | null
+          pricing_tier_label: string | null
           ready_for_delivery_at: string | null
           ready_for_delivery_by: string | null
           refund_account_bank: string | null
@@ -732,6 +738,12 @@ export type Database = {
           payment_verification?: string
           payment_verified_at?: string | null
           payment_verified_by?: string | null
+          pricing_initial_payable_pkr?: number | null
+          pricing_mechanism_name?: string | null
+          pricing_mechanism_type?: string | null
+          pricing_service_charge_pkr?: number | null
+          pricing_shopping_bill_pkr?: number | null
+          pricing_tier_label?: string | null
           ready_for_delivery_at?: string | null
           ready_for_delivery_by?: string | null
           refund_account_bank?: string | null
@@ -796,6 +808,12 @@ export type Database = {
           payment_verification?: string
           payment_verified_at?: string | null
           payment_verified_by?: string | null
+          pricing_initial_payable_pkr?: number | null
+          pricing_mechanism_name?: string | null
+          pricing_mechanism_type?: string | null
+          pricing_service_charge_pkr?: number | null
+          pricing_shopping_bill_pkr?: number | null
+          pricing_tier_label?: string | null
           ready_for_delivery_at?: string | null
           ready_for_delivery_by?: string | null
           refund_account_bank?: string | null
@@ -877,6 +895,37 @@ export type Database = {
           name?: string
           price?: number
           updated_at?: string | null
+        }
+        Relationships: []
+      }
+      pricing_mechanisms: {
+        Row: {
+          config: NonNullable<Json>
+          created_at: string
+          id: string
+          is_active: boolean
+          mechanism_type: string
+          name: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          config: NonNullable<Json>
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          mechanism_type: string
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          config?: NonNullable<Json>
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          mechanism_type?: string
+          name?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -1318,6 +1367,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      calculate_order_pricing: {
+        Args: { p_item_count: number; p_shopping_bill_pkr: number }
+        Returns: Json
+      }
       can_read_legacy_pickup_proof: {
         Args: { p_path: string }
         Returns: boolean
@@ -1384,6 +1437,93 @@ export type Database = {
         Args: { p_bundle: number; p_delivery: number; p_goods: number }
         Returns: number
       }
+      place_order_with_pricing: {
+        Args: {
+          p_delivery_address: string
+          p_delivery_from_city: string
+          p_delivery_latitude: number
+          p_delivery_longitude: number
+          p_delivery_type: string
+          p_items: Json
+        }
+        Returns: {
+          additional_charges: number | null
+          charges_description: string | null
+          confirmed_at: string | null
+          confirmed_by: string | null
+          created_at: string | null
+          customer_balance_pkr: number | null
+          customer_submitted_amount_pkr: number
+          delivered_at: string | null
+          delivery_address: string
+          delivery_charges: number
+          delivery_charges_set_at: string | null
+          delivery_charges_set_by: string | null
+          delivery_from_city: string | null
+          delivery_latitude: number | null
+          delivery_longitude: number | null
+          delivery_payment_confirmed_at: string | null
+          delivery_payment_confirmed_by: string | null
+          delivery_payment_proof_name: string | null
+          delivery_payment_proof_url: string | null
+          delivery_payment_status: string
+          delivery_payment_submitted_at: string | null
+          delivery_proof_name: string | null
+          delivery_proof_url: string | null
+          delivery_type: string
+          expense_notes: string | null
+          expense_rejection_reason: string | null
+          expense_status: string | null
+          expense_submitted_at: string | null
+          expense_submitted_by: string | null
+          expense_verified_at: string | null
+          expense_verified_by: string | null
+          id: string
+          manager_feedback: string | null
+          order_total_pkr: number | null
+          paid_amount_pkr: number
+          payment_confirmed_at: string | null
+          payment_confirmed_by: string | null
+          payment_proof_name: string | null
+          payment_proof_url: string | null
+          payment_rejection_reason: string | null
+          payment_status: string | null
+          payment_submitted_at: string | null
+          payment_verification: string
+          payment_verified_at: string | null
+          payment_verified_by: string | null
+          pricing_initial_payable_pkr: number | null
+          pricing_mechanism_name: string | null
+          pricing_mechanism_type: string | null
+          pricing_service_charge_pkr: number | null
+          pricing_shopping_bill_pkr: number | null
+          pricing_tier_label: string | null
+          ready_for_delivery_at: string | null
+          ready_for_delivery_by: string | null
+          refund_account_bank: string | null
+          refund_account_number: string | null
+          refund_account_title: string | null
+          refund_completed_at: string | null
+          refund_completed_by: string | null
+          refund_method: string | null
+          refund_notes: string | null
+          refund_proof_name: string | null
+          refund_proof_url: string | null
+          refund_reference: string | null
+          refund_status: string
+          shopping_expense_pkr: number | null
+          status: string
+          total_weight_kg: number | null
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "orders"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      pricing_item_line_total: { Args: { p_item_data: Json }; Returns: number }
       queue_review_whatsapp: {
         Args: { p_order_id: string }
         Returns: undefined
@@ -1461,9 +1601,45 @@ export type Database = {
         Args: { p_amount: number; p_notes?: string; p_order_id: string }
         Returns: undefined
       }
+      switch_pricing_mechanism: {
+        Args: { p_mechanism_type: string }
+        Returns: {
+          config: NonNullable<Json>
+          created_at: string
+          id: string
+          is_active: boolean
+          mechanism_type: string
+          name: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "pricing_mechanisms"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       update_order_status: {
         Args: { p_new_status: string; p_order_id: string }
         Returns: undefined
+      }
+      update_pricing_mechanism: {
+        Args: { p_config: Json; p_mechanism_type: string; p_name: string }
+        Returns: {
+          config: NonNullable<Json>
+          created_at: string
+          id: string
+          is_active: boolean
+          mechanism_type: string
+          name: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "pricing_mechanisms"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       update_refund_status: {
         Args: {
@@ -1480,6 +1656,10 @@ export type Database = {
       user_owns_order: {
         Args: { _order_id: string; _user_id: string }
         Returns: boolean
+      }
+      validate_pricing_configuration: {
+        Args: { p_config: Json; p_mechanism_type: string }
+        Returns: undefined
       }
       verify_order_payment: {
         Args: {

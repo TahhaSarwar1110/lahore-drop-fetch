@@ -21,7 +21,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { z } from "zod";
-import { useBundlePricing } from "@/hooks/useBundlePricing";
+import { useOrderPricing } from "@/hooks/usePricingEngine";
+import type { Json } from "@/integrations/supabase/types";
 import { useOperatingCities } from "@/hooks/useOperatingCities";
 import { isAvailableOriginCity } from "@/utils/operatingCities";
 import { LocationPickerMap } from "@/components/map/LocationPickerMap";
@@ -117,7 +118,6 @@ const BillingDisclaimer = () => (
 
 const PlaceOrder = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [userId, setUserId] = useState<string | null>(null);
   const [fullName, setFullName] = useState("");
   const [countryCode, setCountryCode] = useState("+92");
   const [phone, setPhone] = useState("");
@@ -133,7 +133,8 @@ const PlaceOrder = () => {
   const [showDeliveryMap, setShowDeliveryMap] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { calculateBundlePrice } = useBundlePricing();
+  const shoppingBillPkr = Math.round(orderItems.reduce((total, item) => total + getItemTotalPrice(item.itemData), 0));
+  const { pricing, isLoading: pricingLoading, isError: pricingError, refetch: refetchPricing } = useOrderPricing(orderItems.length, shoppingBillPkr, isAuthenticated);
   const { data: operatingCities = [], isLoading: citiesLoading, isError: citiesError, refetch: reloadCities } = useOperatingCities(false, isAuthenticated);
 
   useEffect(() => {
@@ -169,7 +170,6 @@ const PlaceOrder = () => {
       }
       
       setIsAuthenticated(true);
-      setUserId(session.user.id);
       
       // Load profile data
       const { data: profileData } = await supabase
@@ -231,10 +231,6 @@ const PlaceOrder = () => {
     }, 50);
   };
 
-  const calculateTotalPrice = () => {
-    return orderItems.reduce((total, item) => total + getItemTotalPrice(item.itemData), 0);
-  };
-
   const finishOrder = () => {
     setOrderPlaced(false);
     navigate("/order-history");
@@ -261,50 +257,26 @@ const PlaceOrder = () => {
         toast({ title: "Select an operating city", description: "Please select an available Deliver From City before placing your order.", variant: "destructive" });
         return;
       }
-      // Calculate bundle pricing based on item count
-      const { bundle, price: bundlePrice } = calculateBundlePrice(orderItems.length);
-
-      // Snapshot the grand total (goods + service charges) for payment reconciliation
-      const orderTotalPkr = Math.round(calculateTotalPrice() + bundlePrice);
-
-      // Create order with bundle pricing and delivery location
-      const { data: orderData, error: orderError } = await supabase
-        .from("orders")
-        .insert({
-          user_id: userId,
-          delivery_address: `[${deliveryType.replace(/_/g, " ").toUpperCase()}] ${deliveryAddress}`,
-          delivery_type: deliveryType,
-          delivery_from_city: deliveryFromCity,
-          delivery_latitude: deliveryLocation?.lat,
-          delivery_longitude: deliveryLocation?.lng,
-          status: "Pending",
-          additional_charges: bundlePrice,
-          order_total_pkr: orderTotalPkr,
-          charges_description: bundle
-            ? `Service charges (${bundle.name} - ${orderItems.length} items)`
-            : "No service bundle applied",
-          delivery_payment_status: deliveryType === "within_city" ? "not_required" : "pending",
-        })
-        .select()
-        .single();
-
-      if (orderError) throw orderError;
-
-      // Insert order items with pickup locations from each item
       const itemsToInsert = orderItems.map((item) => ({
-        order_id: orderData.id,
         item_type: item.itemType,
         item_data: item.itemData,
         image_url: item.imageUrl || null,
-        pickup_latitude: item.pickupLat,
-        pickup_longitude: item.pickupLng,
+        pickup_latitude: item.pickupLat ?? null,
+        pickup_longitude: item.pickupLng ?? null,
       }));
 
-      const { error: itemsError } = await supabase
-        .from("order_items")
-        .insert(itemsToInsert);
+      // The server derives the bill and authoritative charge, then saves order + items atomically.
+      const { data: orderData, error: orderError } = await supabase.rpc("place_order_with_pricing", {
+        p_delivery_address: deliveryAddress,
+        p_delivery_type: deliveryType,
+        p_delivery_from_city: deliveryFromCity,
+        p_delivery_latitude: deliveryLocation?.lat ?? (null as unknown as number),
+        p_delivery_longitude: deliveryLocation?.lng ?? (null as unknown as number),
+        p_items: itemsToInsert as unknown as Json,
+      });
 
-      if (itemsError) throw itemsError;
+      if (orderError) throw orderError;
+      if (!orderData) throw new Error("The server did not return the saved order. Please try again.");
       saved = true;
       void trackPlacedOrder(orderData.id).catch(() => console.warn("Order advertising measurement unavailable"));
 
@@ -342,9 +314,10 @@ const PlaceOrder = () => {
           variant: "destructive",
         });
       } else {
+        const message = error instanceof Error ? error.message : "Failed to place order. Please try again.";
         toast({
-          title: "Error",
-          description: "Failed to place order. Please try again.",
+          title: "Unable to Place Order",
+          description: message,
           variant: "destructive",
         });
       }
@@ -607,31 +580,26 @@ const PlaceOrder = () => {
                         <span className="text-sm font-medium">{orderItems.length}</span>
                       </div>
                       <div className="flex justify-between items-center py-2 border-b border-border/50">
-                        <span className="text-sm text-muted-foreground">Order Total</span>
-                        <span className="text-sm font-bold">PKR {calculateTotalPrice().toLocaleString()}</span>
+                        <span className="text-sm text-muted-foreground">Shopping Bill</span>
+                        <span className="text-sm font-bold">PKR {shoppingBillPkr.toLocaleString()}</span>
                       </div>
-                      
-                      {(() => {
-                        const { bundle, price } = calculateBundlePrice(orderItems.length);
-                        return bundle ? (
-                          <div className="flex justify-between items-center py-2 border-b border-border/50">
-                            <div>
-                              <span className="text-sm text-muted-foreground block">Delivery & Service Charges (Bundle)</span>
-                              <span className="text-xs text-muted-foreground/70">
-                                {bundle.name} ({orderItems.length}/{bundle.items_allowed} items)
-                              </span>
-                            </div>
-                            <span className="text-sm font-bold">PKR {price.toLocaleString()}</span>
-                          </div>
-                        ) : null;
-                      })()}
+
+                      <div className="flex justify-between items-center gap-3 py-2 border-b border-border/50">
+                        <div>
+                          <span className="text-sm text-muted-foreground block">Delivery & Service Charges</span>
+                          {pricing?.allowed && <span className="text-xs text-muted-foreground/70">{pricing.mechanism_name} · {pricing.applied_tier}</span>}
+                        </div>
+                        <span className="text-sm font-bold shrink-0">{pricingLoading ? "Calculating…" : pricing?.service_charge_pkr != null ? `PKR ${pricing.service_charge_pkr.toLocaleString()}` : "—"}</span>
+                      </div>
+                      {pricingError && <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm"><p className="text-destructive">Could not calculate the current charge.</p><Button variant="outline" size="sm" className="mt-2" onClick={() => refetchPricing()}>Retry pricing</Button></div>}
+                      {pricing && !pricing.allowed && <div role="alert" className="rounded-xl border border-secondary/30 bg-secondary/5 p-3 text-sm text-foreground">{pricing.message}</div>}
 
                       <div className="flex justify-between items-center py-3 bg-primary/5 rounded-xl px-3 -mx-1">
                         <span className="font-semibold text-sm">
                           {deliveryType === "within_city" ? "Grand Total" : "Total Payable Now"}
                         </span>
                         <span className="text-lg font-bold text-primary">
-                          PKR {(calculateTotalPrice() + calculateBundlePrice(orderItems.length).price).toLocaleString()}
+                          {pricing?.allowed && pricing.initial_payable_pkr != null ? `PKR ${pricing.initial_payable_pkr.toLocaleString()}` : "—"}
                         </span>
                       </div>
 
@@ -675,7 +643,7 @@ const PlaceOrder = () => {
                     onClick={handleSubmitOrder}
                     className="w-full mobile-button h-14 text-base bg-secondary text-secondary-foreground hover:bg-secondary/90 shadow-glow-accent"
                     size="lg"
-                    disabled={loading || orderPlaced || citiesLoading || citiesError || !deliveryFromCity}
+                    disabled={loading || orderPlaced || citiesLoading || citiesError || !deliveryFromCity || pricingLoading || pricingError || !pricing?.allowed}
                     loading={loading}
                   >
                     {loading ? "Placing Order..." : "Submit Order"}

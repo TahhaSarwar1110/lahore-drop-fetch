@@ -204,6 +204,13 @@
       "when": 1792999492059,
       "tag": "0028_operational_cities",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1796219025887,
+      "tag": "0029_configurable_pricing_engine",
+      "breakpoints": true
     }
   ]
 }
