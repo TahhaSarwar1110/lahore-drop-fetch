@@ -20,6 +20,8 @@ interface PaymentUploadProps {
   paymentSubmittedAt?: string | null;
   paymentConfirmedAt?: string | null;
   amountDue?: number;
+  /** Advance still due under tier-based advance payment (0 when not applicable). */
+  advanceDue?: number;
   submittedAmount?: number;
   onUpdate: () => void;
 }
@@ -31,6 +33,7 @@ export const PaymentUpload = ({
   paymentSubmittedAt,
   paymentConfirmedAt,
   amountDue,
+  advanceDue = 0,
   submittedAmount = 0,
   onUpdate,
 }: PaymentUploadProps) => {
@@ -38,6 +41,8 @@ export const PaymentUpload = ({
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [amount, setAmount] = useState("");
+  const [method, setMethod] = useState("");
+  const [reference, setReference] = useState("");
 
   const handleFiles = (files: File[]) => {
     const file = files[0];
@@ -73,6 +78,7 @@ export const PaymentUpload = ({
 
       const { error: submissionError } = await supabase.rpc("submit_customer_payment", {
         p_order_id: orderId, p_amount: Number(amount), p_file_path: filePath, p_file_name: selectedFile.name,
+        p_method: method || null, p_reference: reference || null,
       });
       if (submissionError) throw submissionError;
       onUpdate();
@@ -85,6 +91,8 @@ export const PaymentUpload = ({
       setSelectedFile(null);
       setPreviewUrl(null);
       setAmount("");
+      setMethod("");
+      setReference("");
     } catch (error) {
       console.error("Error uploading payment proof:", error);
       toast.error("Failed to upload payment proof");
@@ -129,6 +137,13 @@ export const PaymentUpload = ({
                   The actual shopping cost was higher than your payment. Please transfer only the remaining amount and upload the screenshot. Delivery starts after it is verified.
                 </p>
               </div>
+            ) : advanceDue > 0 ? (
+              <div className="bg-primary/10 border border-primary/30 p-3 rounded-lg">
+                <p className="text-sm font-semibold">Advance due now: Rs. {advanceDue.toLocaleString()}</p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Pay only the required advance to confirm your order. Once we complete your shopping and share the purchase details, you can pay the remaining balance before delivery.
+                </p>
+              </div>
             ) : (
               <p className="text-sm text-muted-foreground">
                 Please transfer the total amount to the above bank account and upload the payment screenshot below.
@@ -138,6 +153,16 @@ export const PaymentUpload = ({
             <div className="space-y-2">
               <Label htmlFor="customer-paid-amount">Amount Paid (PKR)</Label>
               <Input id="customer-paid-amount" inputMode="numeric" type="number" min="1" step="1" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="Enter this payment amount" required />
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="customer-payment-method">Payment Method (optional)</Label>
+                <Input id="customer-payment-method" value={method} onChange={(e) => setMethod(e.target.value)} placeholder="e.g. Bank transfer, JazzCash" maxLength={60} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="customer-payment-reference">Transaction Reference (optional)</Label>
+                <Input id="customer-payment-reference" value={reference} onChange={(e) => setReference(e.target.value)} placeholder="e.g. TID 12345" maxLength={80} />
+              </div>
             </div>
             <div className="space-y-2">
               <Label>Payment Screenshot</Label>

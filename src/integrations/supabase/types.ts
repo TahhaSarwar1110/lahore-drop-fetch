@@ -14,6 +14,56 @@ export type Database = {
   }
   public: {
     Tables: {
+      advance_payment_setting_events: {
+        Row: {
+          actor_id: string | null
+          created_at: string
+          id: string
+          new_value: Json | null
+          old_value: Json | null
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          created_at?: string
+          id?: string
+          new_value?: Json | null
+          old_value?: Json | null
+        }
+        Update: {
+          actor_id?: string | null
+          created_at?: string
+          id?: string
+          new_value?: Json | null
+          old_value?: Json | null
+        }
+        Relationships: []
+      }
+      advance_payment_settings: {
+        Row: {
+          enabled: boolean
+          id: boolean
+          tiers: NonNullable<Json>
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          enabled?: boolean
+          id?: boolean
+          tiers: NonNullable<Json>
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          enabled?: boolean
+          id?: boolean
+          tiers?: NonNullable<Json>
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       bank_accounts: {
         Row: {
           account_number: string
@@ -492,10 +542,13 @@ export type Database = {
           file_url: string
           id: string
           order_id: string
+          payment_method: string | null
+          payment_type: string
           review_status: string | null
           reviewed_at: string | null
           reviewed_by: string | null
           submitted_amount_pkr: number | null
+          transaction_reference: string | null
           uploaded_by: string
           verified_amount_pkr: number | null
         }
@@ -506,10 +559,13 @@ export type Database = {
           file_url: string
           id?: string
           order_id: string
+          payment_method?: string | null
+          payment_type?: string
           review_status?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
           submitted_amount_pkr?: number | null
+          transaction_reference?: string | null
           uploaded_by: string
           verified_amount_pkr?: number | null
         }
@@ -519,10 +575,13 @@ export type Database = {
           file_url?: string
           id?: string
           order_id?: string
+          payment_method?: string | null
+          payment_type?: string
           review_status?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
           submitted_amount_pkr?: number | null
+          transaction_reference?: string | null
           uploaded_by?: string
           verified_amount_pkr?: number | null
         }
@@ -623,6 +682,14 @@ export type Database = {
       orders: {
         Row: {
           additional_charges: number | null
+          advance_override_at: string | null
+          advance_override_by: string | null
+          advance_override_percent: number | null
+          advance_override_reason: string | null
+          advance_percent: number | null
+          advance_required_pkr: number | null
+          advance_tier_label: string | null
+          agreed_amount_pkr: number | null
           charges_description: string | null
           confirmed_at: string | null
           confirmed_by: string | null
@@ -637,6 +704,9 @@ export type Database = {
           delivery_from_city: string | null
           delivery_latitude: number | null
           delivery_longitude: number | null
+          delivery_override_at: string | null
+          delivery_override_by: string | null
+          delivery_override_reason: string | null
           delivery_payment_confirmed_at: string | null
           delivery_payment_confirmed_by: string | null
           delivery_payment_proof_name: string | null
@@ -662,6 +732,7 @@ export type Database = {
           payment_proof_name: string | null
           payment_proof_url: string | null
           payment_rejection_reason: string | null
+          payment_stage: string | null
           payment_status: string | null
           payment_submitted_at: string | null
           payment_verification: string
@@ -690,10 +761,19 @@ export type Database = {
           status: string
           total_weight_kg: number | null
           user_id: string
+          derive_payment_stage: string | null
         }
-        ComputedFields: never
+        ComputedFields: "derive_payment_stage"
         Insert: {
           additional_charges?: number | null
+          advance_override_at?: string | null
+          advance_override_by?: string | null
+          advance_override_percent?: number | null
+          advance_override_reason?: string | null
+          advance_percent?: number | null
+          advance_required_pkr?: number | null
+          advance_tier_label?: string | null
+          agreed_amount_pkr?: number | null
           charges_description?: string | null
           confirmed_at?: string | null
           confirmed_by?: string | null
@@ -708,6 +788,9 @@ export type Database = {
           delivery_from_city?: string | null
           delivery_latitude?: number | null
           delivery_longitude?: number | null
+          delivery_override_at?: string | null
+          delivery_override_by?: string | null
+          delivery_override_reason?: string | null
           delivery_payment_confirmed_at?: string | null
           delivery_payment_confirmed_by?: string | null
           delivery_payment_proof_name?: string | null
@@ -733,6 +816,7 @@ export type Database = {
           payment_proof_name?: string | null
           payment_proof_url?: string | null
           payment_rejection_reason?: string | null
+          payment_stage?: string | null
           payment_status?: string | null
           payment_submitted_at?: string | null
           payment_verification?: string
@@ -764,6 +848,14 @@ export type Database = {
         }
         Update: {
           additional_charges?: number | null
+          advance_override_at?: string | null
+          advance_override_by?: string | null
+          advance_override_percent?: number | null
+          advance_override_reason?: string | null
+          advance_percent?: number | null
+          advance_required_pkr?: number | null
+          advance_tier_label?: string | null
+          agreed_amount_pkr?: number | null
           charges_description?: string | null
           confirmed_at?: string | null
           confirmed_by?: string | null
@@ -778,6 +870,9 @@ export type Database = {
           delivery_from_city?: string | null
           delivery_latitude?: number | null
           delivery_longitude?: number | null
+          delivery_override_at?: string | null
+          delivery_override_by?: string | null
+          delivery_override_reason?: string | null
           delivery_payment_confirmed_at?: string | null
           delivery_payment_confirmed_by?: string | null
           delivery_payment_proof_name?: string | null
@@ -803,6 +898,7 @@ export type Database = {
           payment_proof_name?: string | null
           payment_proof_url?: string | null
           payment_rejection_reason?: string | null
+          payment_stage?: string | null
           payment_status?: string | null
           payment_submitted_at?: string | null
           payment_verification?: string
@@ -1345,6 +1441,14 @@ export type Database = {
     }
     Functions: {
       admin_delete_order: { Args: { p_order_id: string }; Returns: undefined }
+      admin_override_advance: {
+        Args: { p_order_id: string; p_percent: number; p_reason: string }
+        Returns: undefined
+      }
+      admin_override_delivery: {
+        Args: { p_order_id: string; p_reason: string }
+        Returns: undefined
+      }
       admin_save_user_details: {
         Args: {
           p_address: string
@@ -1360,6 +1464,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      advance_for_amount: {
+        Args: { p_amount: number; p_tiers: Json }
+        Returns: Json
+      }
       assign_admin_created_user_role: {
         Args: {
           p_role: Database["public"]["Enums"]["app_role"]
@@ -1367,6 +1475,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      calculate_advance: { Args: { p_amount: number }; Returns: Json }
       calculate_order_pricing: {
         Args: { p_item_count: number; p_shopping_bill_pkr: number }
         Returns: Json
@@ -1403,6 +1512,15 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      derive_payment_stage: {
+        Args: {
+          o: Omit<
+            Database["public"]["Tables"]["orders"]["Row"],
+            Database["public"]["Tables"]["orders"]["ComputedFields"]
+          >
+        }
+        Returns: string
       }
       get_customer_ids_for_rider_orders: {
         Args: { _rider_id: string }
@@ -1448,6 +1566,14 @@ export type Database = {
         }
         Returns: {
           additional_charges: number | null
+          advance_override_at: string | null
+          advance_override_by: string | null
+          advance_override_percent: number | null
+          advance_override_reason: string | null
+          advance_percent: number | null
+          advance_required_pkr: number | null
+          advance_tier_label: string | null
+          agreed_amount_pkr: number | null
           charges_description: string | null
           confirmed_at: string | null
           confirmed_by: string | null
@@ -1462,6 +1588,9 @@ export type Database = {
           delivery_from_city: string | null
           delivery_latitude: number | null
           delivery_longitude: number | null
+          delivery_override_at: string | null
+          delivery_override_by: string | null
+          delivery_override_reason: string | null
           delivery_payment_confirmed_at: string | null
           delivery_payment_confirmed_by: string | null
           delivery_payment_proof_name: string | null
@@ -1487,6 +1616,7 @@ export type Database = {
           payment_proof_name: string | null
           payment_proof_url: string | null
           payment_rejection_reason: string | null
+          payment_stage: string | null
           payment_status: string | null
           payment_submitted_at: string | null
           payment_verification: string
@@ -1568,7 +1698,9 @@ export type Database = {
           p_amount: number
           p_file_name: string
           p_file_path: string
+          p_method?: string
           p_order_id: string
+          p_reference?: string
         }
         Returns: undefined
       }
@@ -1619,6 +1751,22 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      update_advance_payment_settings: {
+        Args: { p_enabled: boolean; p_tiers: Json }
+        Returns: {
+          enabled: boolean
+          id: boolean
+          tiers: NonNullable<Json>
+          updated_at: string
+          updated_by: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "advance_payment_settings"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       update_order_status: {
         Args: { p_new_status: string; p_order_id: string }
         Returns: undefined
@@ -1657,6 +1805,7 @@ export type Database = {
         Args: { _order_id: string; _user_id: string }
         Returns: boolean
       }
+      validate_advance_tiers: { Args: { p_tiers: Json }; Returns: undefined }
       validate_pricing_configuration: {
         Args: { p_config: Json; p_mechanism_type: string }
         Returns: undefined

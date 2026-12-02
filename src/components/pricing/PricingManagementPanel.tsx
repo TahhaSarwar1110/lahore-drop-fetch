@@ -1,3 +1,4 @@
+import { AdvancePaymentSettings } from "@/components/pricing/AdvancePaymentSettings";
 import { useState } from "react";
 import { ArrowRightLeft, ListOrdered, Pencil, ReceiptText, ShoppingBag } from "lucide-react";
 import { toast } from "sonner";
@@ -208,6 +209,7 @@ export function PricingManagementPanel() {
           <AlertDialogFooter><AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel><Button variant="secondary" loading={busy} disabled={busy} onClick={confirmSwitch}>Confirm activation</Button></AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      <AdvancePaymentSettings />
     </section>
   );
 }

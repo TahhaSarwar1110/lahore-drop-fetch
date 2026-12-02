@@ -110,10 +110,12 @@ const BillingDisclaimer = () => (
   <div className="flex gap-2.5 p-3 rounded-xl border border-secondary/25 bg-secondary/5">
     <Info className="h-4 w-4 mt-0.5 shrink-0 text-secondary" aria-hidden="true" />
     <p className="text-xs leading-relaxed text-foreground">
-      <span className="font-semibold">Please note:</span> the order total is an estimate. After shopping, the actual
+      <span className="font-semibold">Please note:</span> no payment is needed to place your order. Once our team
+      confirms your order, you only pay an advance (a share of the confirmed total) before shopping starts. The order
+      total is an estimate. After shopping, the actual
       item prices are verified, so the final bill can be{" "}
-      <span className="font-semibold">more or less than the amount you paid</span>. If it is more, you will be asked to
-      pay the remaining amount before delivery. If it is less, the extra balance will be refunded to your account.
+      <span className="font-semibold">more or less than the confirmed total</span>. You pay the remaining balance after shopping, before
+      delivery. If you have paid more than the final bill, the extra balance will be refunded to your account.
     </p>
   </div>
 );

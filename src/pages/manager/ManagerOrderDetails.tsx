@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import { OrderItemApproval } from "@/components/manager/OrderItemApproval";
 import { AdditionalCharges } from "@/components/manager/AdditionalCharges";
 import { PaymentVerification } from "@/components/manager/PaymentVerification";
+import { AdvancePaymentCard } from "@/components/payments/AdvancePaymentCard";
 import { ExpenseReview } from "@/components/manager/ExpenseReview";
 import { RefundManager } from "@/components/manager/RefundManager";
 import { DeliveryChargesInput } from "@/components/manager/DeliveryChargesInput";
@@ -486,6 +487,9 @@ const ManagerOrderDetails = () => {
             </Card>
 
             {/* Payment Verification - only after the order is confirmed */}
+            {(order as any).advance_required_pkr != null && (
+              <AdvancePaymentCard order={order as any} view="manager" />
+            )}
             {order.confirmed_at && (
             <PaymentVerification
               orderId={order.id}

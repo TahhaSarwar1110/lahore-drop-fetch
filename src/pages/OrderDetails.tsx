@@ -22,6 +22,8 @@ import { AIBotButton } from "@/components/AIBotButton";
 import { OrderItemForm, OrderItem as FormOrderItem } from "@/components/OrderItemForm";
 import { PaymentUpload } from "@/components/customer/PaymentUpload";
 import { PaymentSummary } from "@/components/customer/PaymentSummary";
+import { AdvancePaymentCard } from "@/components/payments/AdvancePaymentCard";
+import { advanceStillDue } from "@/utils/advancePayment";
 import { DeliveryPaymentUpload } from "@/components/customer/DeliveryPaymentUpload";
 import { RiderContactDialog } from "@/components/customer/RiderContactDialog";
 import { supabase } from "@/integrations/supabase/client";
@@ -166,6 +168,11 @@ const OrderDetails = () => {
         delivery_payment_proof_url,
         delivery_payment_submitted_at,
         delivery_payment_confirmed_at,
+        agreed_amount_pkr,
+        advance_percent,
+        advance_tier_label,
+        advance_required_pkr,
+        payment_stage,
         order_items (
           id,
           item_type,
@@ -404,7 +411,10 @@ const OrderDetails = () => {
           </div>
 
           {/* Payment Summary - visible as soon as the order has a total */}
-          {order.order_total_pkr !== null && (
+          {(order as any).advance_required_pkr != null && (
+            <div className="mb-6"><AdvancePaymentCard order={order as any} view="customer" /></div>
+          )}
+          {order.order_total_pkr !== null && (order as any).advance_required_pkr == null && (
             <div className="mb-6">
               <PaymentSummary
                 orderTotal={order.order_total_pkr}
@@ -462,6 +472,7 @@ const OrderDetails = () => {
                 paymentSubmittedAt={order.payment_submitted_at}
                 paymentConfirmedAt={order.payment_confirmed_at}
                 amountDue={order.expense_status === "verified" && (order.customer_balance_pkr ?? 0) < 0 ? -(order.customer_balance_pkr as number) : 0}
+                advanceDue={order.expense_status === "verified" ? 0 : advanceStillDue(order as any)}
                 onUpdate={() => {
                   supabase.auth.getUser().then(({ data: { user } }) => {
                     if (user && orderId) loadOrder(orderId, user.id);

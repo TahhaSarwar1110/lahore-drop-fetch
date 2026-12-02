@@ -1,3 +1,4 @@
+import { AdvancePaymentCard } from "@/components/payments/AdvancePaymentCard";
 import { openAttachment } from "@/utils/attachmentStorage";
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
@@ -128,6 +129,9 @@ const AdminOrderDetails = () => {
           Back to Dashboard
         </Button>
 
+        {(order as any).advance_required_pkr != null && (
+          <div className="mb-6"><AdvancePaymentCard order={order as any} view="admin" onChanged={fetchOrderDetails} /></div>
+        )}
         <div className="grid gap-6 md:grid-cols-2">
           <Card className="border-border">
             <CardHeader>

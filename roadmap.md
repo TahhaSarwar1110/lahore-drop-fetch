@@ -1,3 +1,5 @@
+- [x] Tier-based advance payment: settings, frozen per-order advance, rider gate, payment stages, admin overrides, customer/manager/admin breakdowns.
+- [ ] Live-test the advance flow end to end (confirm → advance → shopping → remaining → delivery) with real manager, customer and admin accounts.
 - [x] Configurable item-based/order-value pricing engine; Manager tier boundaries, switching, homepage and validation verified.
 - [ ] Verify the Admin Pricing tab and a real customer order using the new pricing — needs an Admin or Customer sign-in (test account declined).
 - [x] Repair existing PageView/Lead reliability: SDK-ready dispatch, disable Meta automatic history reporting, deduplicate SPA visits/orders, allow clean auth referrers; browser confirms PageView and synthetic Lead requests, no Purchase/personal fields and withdrawal blocks events.

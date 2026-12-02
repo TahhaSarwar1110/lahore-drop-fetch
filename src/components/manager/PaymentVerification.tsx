@@ -1,3 +1,4 @@
+import { PAYMENT_TYPE_LABELS } from "@/utils/advancePayment";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -50,12 +51,12 @@ export function PaymentVerification(props: PaymentVerificationProps) {
   const [amount, setAmount] = useState<string>("");
   const [reason, setReason] = useState("");
   const [saving, setSaving] = useState(false);
-  const [proofs, setProofs] = useState<{ id: string; file_url: string; file_name: string; created_at: string; submitted_amount_pkr?: number | null }[]>([]);
+  const [proofs, setProofs] = useState<{ id: string; file_url: string; file_name: string; created_at: string; submitted_amount_pkr?: number | null; payment_type?: string | null; payment_method?: string | null; transaction_reference?: string | null }[]>([]);
 
   const loadProofs = useCallback(async () => {
     const { data } = await supabase
       .from("order_payment_proofs")
-      .select("id, file_url, file_name, created_at, submitted_amount_pkr")
+      .select("id, file_url, file_name, created_at, submitted_amount_pkr, payment_type, payment_method, transaction_reference")
       .eq("order_id", orderId)
       .order("created_at", { ascending: true });
     setProofs(data ?? []);
@@ -195,7 +196,7 @@ export function PaymentVerification(props: PaymentVerificationProps) {
                     className="h-32 w-full object-cover rounded-md border"
                   />
                   <p className="text-xs text-muted-foreground">
-                    {proof.submitted_amount_pkr ? `Customer submitted: Rs. ${proof.submitted_amount_pkr.toLocaleString()} · ` : ""}
+                    {proof.payment_type && proof.payment_type !== "payment" ? `${PAYMENT_TYPE_LABELS[proof.payment_type] ?? proof.payment_type} · ` : ""}{proof.payment_method ? `${proof.payment_method} · ` : ""}{proof.transaction_reference ? `Ref ${proof.transaction_reference} · ` : ""}{proof.submitted_amount_pkr ? `Customer submitted: Rs. ${proof.submitted_amount_pkr.toLocaleString()} · ` : ""}
                     {index === 0 ? "First payment" : `Top-up ${index}`} · {new Date(proof.created_at).toLocaleString()}
                   </p>
                   <Button type="button" variant="outline" size="sm" onClick={() => void openAttachment(proof.file_url, "payment-proofs")}>
