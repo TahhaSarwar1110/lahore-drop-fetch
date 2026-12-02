@@ -1,4 +1,5 @@
-- [ ] Configurable item-based/order-value pricing engine — approved plan in progress; Rs. 1,500 for 2–3 items is confirmed; database configuration and server-side pricing are installed.
+- [x] Configurable item-based/order-value pricing engine; Manager tier boundaries, switching, homepage and validation verified.
+- [ ] Verify the Admin Pricing tab and a real customer order using the new pricing — needs an Admin or Customer sign-in (test account declined).
 - [x] Repair existing PageView/Lead reliability: SDK-ready dispatch, disable Meta automatic history reporting, deduplicate SPA visits/orders, allow clean auth referrers; browser confirms PageView and synthetic Lead requests, no Purchase/personal fields and withdrawal blocks events.
 - [x] Add selected Meta Pixel, Lead after order/item persistence, regional consent banner, withdrawal/history records and privacy disclosure; browser PageView/Lead test transmissions returned 200, duplicates and withdrawal blocked; consent tests pass.
 - [ ] Publish updated tracking and verify a customer order on tabedaar.com — requires publishing approval and a customer session; current session is a manager and cannot place orders. Provider has historical PageView/Lead receipt, not proof of this updated installation.
