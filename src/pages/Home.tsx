@@ -1,4 +1,5 @@
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -44,6 +45,18 @@ import { CustomerHome } from "@/components/customer/CustomerHome";
 const Home = () => {
   const { isAuthenticated, isRider, user, userRoles, isRolesResolved } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const isHowItWorksView = location.hash === "#how-it-works";
+
+  useEffect(() => {
+    if (!isHowItWorksView || (user && !isRolesResolved)) return;
+
+    const frame = requestAnimationFrame(() => {
+      document.getElementById("how-it-works")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    return () => cancelAnimationFrame(frame);
+  }, [isHowItWorksView, isRolesResolved, user]);
 
   const scrollToSection = (id: string) => {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
@@ -157,7 +170,7 @@ const Home = () => {
     );
   }
 
-  if (user && userRoles.includes("customer") && !userRoles.some(role => ["admin", "manager", "rider"].includes(role))) {
+  if (!isHowItWorksView && user && userRoles.includes("customer") && !userRoles.some(role => ["admin", "manager", "rider"].includes(role))) {
     return <CustomerHome userId={user.id} />;
   }
 
@@ -326,7 +339,7 @@ const Home = () => {
         </section>
 
         {/* How It Works Section */}
-        <section id="how-it-works" className="py-20 lg:py-28 bg-muted/30">
+        <section id="how-it-works" className="scroll-mt-24 md:scroll-mt-32 py-12 lg:py-16 bg-muted/30">
           <div className="container mx-auto px-4">
             <div className="text-center mb-16">
               <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold mb-4">How It Works</h2>
@@ -382,7 +395,7 @@ const Home = () => {
         </section>
 
         {/* Service Pricing Section */}
-        <section className="py-20 lg:py-28 bg-muted/30">
+        <section className="py-12 lg:py-16 bg-muted/30">
           <div className="container mx-auto px-4">
             <div className="text-center mb-16">
               <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold mb-4">Service Pricing</h2>
@@ -419,7 +432,7 @@ const Home = () => {
         </section>
 
         {/* Why Choose Us Section */}
-        <section className="py-20 lg:py-28 bg-background">
+        <section className="py-12 lg:py-16 bg-background">
           <div className="container mx-auto px-4">
             <AnimatedFadeIn className="text-center mb-16">
               <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold mb-4">Why Choose Tabedaar.com?</h2>
