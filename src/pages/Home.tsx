@@ -359,7 +359,7 @@ const Home = () => {
               </div>
             </div>
 
-            <div className="max-w-5xl mx-auto mt-16 grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="max-w-3xl mx-auto mt-16">
               <div className="rounded-2xl border bg-card p-6 shadow-sm">
                 <h3 className="font-bold text-lg mb-3 flex items-center gap-2">
                   <CreditCard className="h-5 w-5 text-primary" /> Advance payment
@@ -377,18 +377,43 @@ const Home = () => {
                   After shopping, you pay the remaining balance of the actual bill before delivery. If you paid more, we refund the difference.
                 </p>
               </div>
-              <div className="rounded-2xl border bg-card p-6 shadow-sm">
-                <h3 className="font-bold text-lg mb-3 flex items-center gap-2">
-                  <Truck className="h-5 w-5 text-primary" /> Service &amp; delivery charges
-                </h3>
-                <p className="text-sm text-muted-foreground mb-3">
-                  Our service charge depends on your order price and is fixed once you place the order — see Service Pricing below.
-                </p>
-                <ul className="text-sm space-y-2">
-                  <li className="flex gap-2"><CheckCircle className="h-4 w-4 text-success shrink-0 mt-0.5" /><span><strong>Within Lahore:</strong> delivery is included in the service charge.</span></li>
-                  <li className="flex gap-2"><CheckCircle className="h-4 w-4 text-primary shrink-0 mt-0.5" /><span><strong>Out of city or international:</strong> courier delivery charges are additional.</span></li>
-                </ul>
+            </div>
+          </div>
+        </section>
+
+        {/* Service Pricing Section */}
+        <section className="py-20 lg:py-28 bg-muted/30">
+          <div className="container mx-auto px-4">
+            <div className="text-center mb-16">
+              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold mb-4">Service Pricing</h2>
+              <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+                Transparent pricing with no hidden charges
+              </p>
+            </div>
+
+            <PricingBundles />
+
+            {/* Trust microcopy */}
+            <div className="mt-12 flex flex-wrap justify-center gap-6 text-sm text-muted-foreground">
+              <div className="flex items-center gap-2">
+                <CheckCircle className="h-4 w-4 text-success" />
+                <span>No hidden charges</span>
               </div>
+              <div className="flex items-center gap-2">
+                <CheckCircle className="h-4 w-4 text-success" />
+                <span>Photo confirmation</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <CheckCircle className="h-4 w-4 text-success" />
+                <span>WhatsApp support</span>
+              </div>
+            </div>
+
+            {/* Payment methods */}
+            <div className="mt-8 text-center">
+              <p className="text-muted-foreground">
+                <span className="font-medium text-foreground">Payment Options:</span> Online Payment
+              </p>
             </div>
           </div>
         </section>
@@ -421,43 +446,6 @@ const Home = () => {
             <div className="max-w-4xl mx-auto">
               <h3 className="text-2xl font-bold text-center mb-8">What Our Customers Say</h3>
               <TestimonialSlider />
-            </div>
-          </div>
-        </section>
-
-        {/* Pricing Section */}
-        <section className="py-20 lg:py-28 bg-muted/30">
-          <div className="container mx-auto px-4">
-            <div className="text-center mb-16">
-              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold mb-4">Service Pricing</h2>
-              <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-                Transparent pricing with no hidden charges
-              </p>
-            </div>
-
-            <PricingBundles />
-
-            {/* Trust microcopy */}
-            <div className="mt-12 flex flex-wrap justify-center gap-6 text-sm text-muted-foreground">
-              <div className="flex items-center gap-2">
-                <CheckCircle className="h-4 w-4 text-success" />
-                <span>No hidden charges</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <CheckCircle className="h-4 w-4 text-success" />
-                <span>Photo confirmation</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <CheckCircle className="h-4 w-4 text-success" />
-                <span>WhatsApp support</span>
-              </div>
-            </div>
-
-            {/* Payment methods */}
-            <div className="mt-8 text-center">
-              <p className="text-muted-foreground">
-                <span className="font-medium text-foreground">Payment Options:</span> Online Payment • Cash on Delivery
-              </p>
             </div>
           </div>
         </section>
