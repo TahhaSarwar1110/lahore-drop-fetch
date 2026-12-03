@@ -114,7 +114,7 @@ export const Header = () => {
           </Link>
           {isAuthenticated ? (
             <>
-              <Link to="/#how-it-works" className="text-sm font-medium text-primary-foreground/80 transition-all duration-300 hover:text-secondary hover:scale-110">
+              <Link to="/how-it-works" className="text-sm font-medium text-primary-foreground/80 transition-all duration-300 hover:text-secondary hover:scale-110">
                 How It Works
               </Link>
               {(!isRider && !isManager) || isAdmin ? (
@@ -237,7 +237,7 @@ export const Header = () => {
 
                 {isAuthenticated ? (
                   <>
-                  <MobileMenuLink to="/#how-it-works" label="How It Works" icon={ListOrdered} />
+                  <MobileMenuLink to="/how-it-works" label="How It Works" icon={ListOrdered} />
                   {(!isRider && !isManager) || isAdmin ? (
                     <>
                       <MobileMenuLink to="/place-order" label="Place Order" icon={ShoppingBag} />
