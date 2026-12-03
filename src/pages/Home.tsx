@@ -94,31 +94,31 @@ const Home = () => {
     {
       icon: ShoppingCart,
       title: "Place Your Order",
-      description: "Tell us what you need",
+      description: "Tell us what you need — no full payment needed upfront",
       step: 1,
     },
     {
       icon: CheckCircle,
       title: "We Verify & Confirm",
-      description: "We review details and pricing",
+      description: "We check item prices and confirm your order total",
       step: 2,
     },
     {
       icon: CreditCard,
-      title: "Secure Payment",
-      description: "Pay online securely",
+      title: "Pay an Advance",
+      description: "Pay only a part (30%–60%) based on your order value",
       step: 3,
     },
     {
       icon: ShoppingBagIcon,
       title: "We Shop For You",
-      description: "Our team purchases your items",
+      description: "Our rider buys your items and shares the real bill",
       step: 4,
     },
     {
       icon: Truck,
-      title: "Delivered to Your Door",
-      description: "Same-day in Lahore",
+      title: "Pay Balance & Receive",
+      description: "Pay the remaining amount, then we deliver to your door",
       step: 5,
     },
   ];
@@ -356,6 +356,38 @@ const Home = () => {
                     <p className="text-sm text-muted-foreground max-w-[180px]">{step.description}</p>
                   </div>
                 ))}
+              </div>
+            </div>
+
+            <div className="max-w-5xl mx-auto mt-16 grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="rounded-2xl border bg-card p-6 shadow-sm">
+                <h3 className="font-bold text-lg mb-3 flex items-center gap-2">
+                  <CreditCard className="h-5 w-5 text-primary" /> Advance payment
+                </h3>
+                <p className="text-sm text-muted-foreground mb-3">
+                  Once we confirm your order, you pay a small advance based on the order value:
+                </p>
+                <ul className="text-sm space-y-1.5">
+                  <li className="flex justify-between"><span>Rs. 3,500 – 10,000</span><span className="font-semibold">30%</span></li>
+                  <li className="flex justify-between"><span>Rs. 10,001 – 20,000</span><span className="font-semibold">40%</span></li>
+                  <li className="flex justify-between"><span>Rs. 20,001 – 50,000</span><span className="font-semibold">50%</span></li>
+                  <li className="flex justify-between"><span>Above Rs. 50,000</span><span className="font-semibold">60%</span></li>
+                </ul>
+                <p className="text-xs text-muted-foreground mt-3">
+                  After shopping, you pay the remaining balance of the actual bill before delivery. If you paid more, we refund the difference.
+                </p>
+              </div>
+              <div className="rounded-2xl border bg-card p-6 shadow-sm">
+                <h3 className="font-bold text-lg mb-3 flex items-center gap-2">
+                  <Truck className="h-5 w-5 text-primary" /> Service &amp; delivery charges
+                </h3>
+                <p className="text-sm text-muted-foreground mb-3">
+                  Our service charge depends on your order price and is fixed once you place the order — see Service Pricing below.
+                </p>
+                <ul className="text-sm space-y-2">
+                  <li className="flex gap-2"><CheckCircle className="h-4 w-4 text-success shrink-0 mt-0.5" /><span><strong>Within Lahore:</strong> delivery is included in the service charge.</span></li>
+                  <li className="flex gap-2"><CheckCircle className="h-4 w-4 text-primary shrink-0 mt-0.5" /><span><strong>Out of city or international:</strong> courier delivery charges are additional.</span></li>
+                </ul>
               </div>
             </div>
           </div>
