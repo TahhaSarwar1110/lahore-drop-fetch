@@ -110,7 +110,7 @@ const BillingDisclaimer = () => (
   <div className="flex gap-2.5 p-3 rounded-xl border border-secondary/25 bg-secondary/5">
     <Info className="h-4 w-4 mt-0.5 shrink-0 text-secondary" aria-hidden="true" />
     <p className="text-xs leading-relaxed text-foreground">
-      <span className="font-semibold">Please note:</span> no payment is needed to place your order. Once our team
+      <span className="font-semibold">Please note:</span> no full payment is needed to place your order. Once our team
       confirms your order, you only pay an advance (a share of the confirmed total) before shopping starts. The order
       total is an estimate. After shopping, the actual
       item prices are verified, so the final bill can be{" "}
