@@ -1,8 +1,8 @@
 export const CONSENT_KEY = "tabedaar-advertising-consent-v1";
 export const CONSENT_EVENT = "tabedaar-advertising-consent-change";
 export const NOTICE = {
-  version: "2026-10-31",
-  text: "We use the Meta Pixel to share website visits and successful order submissions with Meta Platforms for advertising measurement and optimization. Meta receives device/browser information, IP address, page URL and advertising cookie identifiers. We do not send your contact details, item details, delivery address or payment information. Accept or reject advertising tracking; change your choice anytime in Cookie settings.",
+  version: "2026-12-06",
+  text: "We use the Meta Pixel and Google Analytics, installed through Google Tag Manager, to share website visits and successful order submissions with Meta Platforms and Google for advertising measurement and optimization. Meta and Google receive device/browser information, IP address, page URL and advertising cookie identifiers. We do not send your contact details, item details, delivery address or payment information. Accept or reject advertising tracking; change your choice anytime in Cookie settings.",
 };
 export type ConsentRecord = {
   visitor: string;

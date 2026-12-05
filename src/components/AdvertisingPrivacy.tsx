@@ -4,6 +4,7 @@ import { Capacitor } from "@capacitor/core";
 import { Button } from "@/components/ui/button";
 import { CONSENT_EVENT, CONSENT_KEY, NOTICE, hasAdvertisingOptOut, readConsent, requiresConsent, resolveRegion, saveConsent } from "@/lib/advertisingConsent";
 import { syncMetaPermission, trackPageView } from "@/lib/metaPixel";
+import { syncGoogleAnalyticsPermission } from "@/lib/googleAnalytics";
 
 export function openCookieSettings() { window.dispatchEvent(new Event("tabedaar-cookie-settings")); }
 
@@ -20,8 +21,9 @@ export function AdvertisingPrivacy() {
       setRegion(value);
       setOpen(requiresConsent(value) && !readConsent());
       void trackPageView();
+      void syncGoogleAnalyticsPermission();
     });
-    const refresh = () => { void syncMetaPermission().then(() => trackPageView()); };
+    const refresh = () => { void syncMetaPermission().then(() => trackPageView()); void syncGoogleAnalyticsPermission(); };
     const storage = (event: StorageEvent) => { if (event.key === CONSENT_KEY || event.key === null) refresh(); };
     const settings = () => setOpen(true);
     window.addEventListener(CONSENT_EVENT, refresh);
@@ -34,7 +36,7 @@ export function AdvertisingPrivacy() {
       window.removeEventListener("tabedaar-cookie-settings", settings);
     };
   }, []);
-  useEffect(() => { void trackPageView(location.key); }, [location.key, location.pathname, location.search, location.hash]);
+  useEffect(() => { void trackPageView(location.key); void syncGoogleAnalyticsPermission(); }, [location.key, location.pathname, location.search, location.hash]);
   const choose = (accepted: boolean) => {
     try { saveConsent(accepted, region); setOpen(false); setError(""); }
     catch { setError("Your choice could not be saved. Advertising tracking remains off; please enable website storage and try again."); window.fbq?.("consent", "revoke"); }
