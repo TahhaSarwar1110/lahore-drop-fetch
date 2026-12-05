@@ -62,13 +62,23 @@ const Login = () => {
       // Older accounts use real auth emails, while new accounts use phone aliases.
       // Resolve mobile contacts privately on the server, not via a public email lookup.
       const { data, error } = await (async () => {
-            const { data: tokens, error: loginError } = await supabase.functions.invoke("phone-login", {
-              body: { identifier: validatedData.identifier, password: validatedData.password },
-            });
-            if (loginError || !tokens?.access_token || !tokens?.refresh_token) {
+            // Call the login function directly (not via functions.invoke) so a stale
+            // stored session cannot block the request behind the auth lock.
+            const withTimeout = <T,>(p: Promise<T>, ms: number) =>
+              Promise.race([p, new Promise<never>((_, r) => setTimeout(() => r(new Error("Login timed out. Please try again.")), ms))]);
+            const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+            const res = await withTimeout(fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/phone-login`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json", apikey: key, Authorization: `Bearer ${key}` },
+              body: JSON.stringify({ identifier: validatedData.identifier, password: validatedData.password }),
+            }), 20000);
+            const tokens = await res.json().catch(() => null);
+            if (!res.ok || !tokens?.access_token || !tokens?.refresh_token) {
               return { data: { session: null }, error: { message: "Invalid login credentials" } };
             }
-            return supabase.auth.setSession({ access_token: tokens.access_token, refresh_token: tokens.refresh_token });
+            // Clear any stale local session first so setSession does not wait on a stuck refresh.
+            await withTimeout(supabase.auth.signOut({ scope: "local" }), 5000).catch(() => undefined);
+            return withTimeout(supabase.auth.setSession({ access_token: tokens.access_token, refresh_token: tokens.refresh_token }), 15000);
           })();
 
       if (error) {
@@ -126,7 +136,7 @@ const Login = () => {
           variant: "destructive",
         });
       } else {
-        toast({ title: "Login Failed", description: "Could not log in. Please try again.", variant: "destructive" });
+        toast({ title: "Login Failed", description: error instanceof Error && error.message.includes("timed out") ? error.message : "Could not log in. Please try again.", variant: "destructive" });
       }
     } finally {
       setLoading(false);
