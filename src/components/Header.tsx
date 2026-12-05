@@ -41,9 +41,6 @@ export const Header = () => {
 
   const accountLabel = isAdmin ? "Administrator" : isManager ? "Manager" : isRider ? "Rider" : "Customer";
 
-  const navLinkClass =
-    "whitespace-nowrap text-sm font-medium text-primary-foreground/80 transition-colors duration-300 hover:text-secondary";
-
   const MobileMenuLink = ({
     to,
     label,
@@ -110,96 +107,12 @@ export const Header = () => {
           </span>
         </Link>
 
-        {/* Desktop Navigation */}
-        <nav className="hidden md:flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-1 xl:gap-x-5">
-          <Link to="/" className={navLinkClass}>
-            Home
-          </Link>
-          {isAuthenticated ? (
-            <>
-              <Link to="/how-it-works" className={navLinkClass}>
-                How It Works
-              </Link>
-              {(!isRider && !isManager) || isAdmin ? (
-                <>
-                  <Link to="/place-order" className={navLinkClass}>
-                    Place Order
-                  </Link>
-                  <Link to="/order-history" className={navLinkClass}>
-                    My Orders
-                  </Link>
-                  <Link to="/track" className={navLinkClass}>
-                    Track
-                  </Link>
-                </>
-              ) : null}
-              {isRider && (
-                <Link to="/orders" className={navLinkClass}>
-                  Orders
-                </Link>
-              )}
-              <Link to="/contact" className={navLinkClass}>
-                Contact
-              </Link>
-              {isAdmin && (
-                <>
-                  <Link to="/admin" className={cn(navLinkClass, "flex items-center gap-1")}>
-                    <Shield className="h-4 w-4" />
-                    Admin
-                  </Link>
-                  <Link to="/admin/reports" className={cn(navLinkClass, "flex items-center gap-1")}>
-                    <BarChart3 className="h-4 w-4" />
-                    Reports
-                  </Link>
-                  {!isManager && (
-                    <Link to="/manager/whatsapp" className={cn(navLinkClass, "flex items-center gap-1")}>
-                      <MessageCircle className="h-4 w-4" />
-                      WhatsApp
-                    </Link>
-                  )}
-                </>
-              )}
-              {isManager && (
-                <>
-                  <Link to="/manager" className={navLinkClass}>
-                    Manager
-                  </Link>
-                  <Link to="/manager/pricing" className={navLinkClass}>
-                    Pricing
-                  </Link>
-                  <Link to="/manager/whatsapp" className={navLinkClass}>
-                    WhatsApp
-                  </Link>
-                </>
-              )}
-              <NotificationBell />
-              <Link to="/profile" aria-label="My Profile" className={cn(navLinkClass, "flex items-center gap-1")}>
-                <UserCircle className="h-4 w-4" />
-                Profile
-              </Link>
-              <Button variant="ghost" size="sm" onClick={handleLogout} className="shrink-0 text-primary-foreground/80 hover:text-secondary hover:bg-primary-foreground/10 transition-colors duration-300">
-                <LogOut className="h-4 w-4 mr-2" />
-                Logout
-              </Button>
-            </>
-          ) : (
-            <>
-              <Link to="/contact" className={navLinkClass}>
-                Contact
-              </Link>
-              <Link to="/login">
-                <Button size="sm" className="bg-primary text-primary-foreground hover:bg-primary/90 transition-colors duration-300">
-                  Login
-                </Button>
-              </Link>
-            </>
-          )}
-        </nav>
+        <div className="flex shrink-0 items-center gap-2">
+          {isAuthenticated && <NotificationBell />}
 
-        {/* Mobile Navigation */}
         <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
-          <SheetTrigger asChild className="md:hidden">
-            <Button variant="ghost" size="icon" aria-label="Open navigation menu" className="text-primary-foreground hover:bg-primary-foreground/10 transition-all duration-300 hover:scale-110">
+          <SheetTrigger asChild>
+            <Button variant="ghost" size="icon" aria-label="Open navigation menu" className="text-primary-foreground hover:bg-primary-foreground/10 transition-colors duration-300">
               <Menu className="h-5 w-5" />
             </Button>
           </SheetTrigger>
@@ -234,7 +147,7 @@ export const Header = () => {
               )}
             </div>
 
-            <nav className="native-scroll flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-4" aria-label="Mobile navigation">
+            <nav className="native-scroll flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-4" aria-label="Main navigation">
               <div className="space-y-1">
                 <MobileMenuLink to="/" label="Home" icon={Home} />
 
@@ -301,6 +214,7 @@ export const Header = () => {
             </nav>
           </SheetContent>
         </Sheet>
+        </div>
       </div>
     </header>
   );
