@@ -41,6 +41,9 @@ export const Header = () => {
 
   const accountLabel = isAdmin ? "Administrator" : isManager ? "Manager" : isRider ? "Rider" : "Customer";
 
+  const navLinkClass =
+    "whitespace-nowrap text-sm font-medium text-primary-foreground/80 transition-colors duration-300 hover:text-secondary";
+
   const MobileMenuLink = ({
     to,
     label,
@@ -96,60 +99,60 @@ export const Header = () => {
 
   return (
     <header className="sticky top-0 left-0 right-0 z-50 w-full bg-primary shadow-md safe-area-top">
-      <div className="container mx-auto flex h-20 md:h-28 lg:h-32 items-center justify-between px-3 md:px-4">
-        <Link to="/" className="flex min-w-0 items-center" aria-label="Tabedaar.com home">
+      <div className="container mx-auto flex min-h-20 md:min-h-28 lg:min-h-32 items-center justify-between gap-3 py-2 px-3 md:px-4">
+        <Link to="/" className="flex shrink-0 items-center" aria-label="Tabedaar.com home">
           <span className="rounded-xl bg-card px-3 py-1.5 shadow-sm">
             <img
               src={logo}
               alt="Tabedaar.com Logo"
-              className="block h-auto w-36 max-w-[50vw] object-contain sm:w-44 md:w-52 lg:w-60"
+              className="block h-auto w-36 max-w-[45vw] object-contain sm:w-40 md:w-44 lg:w-48 xl:w-56"
             />
           </span>
         </Link>
 
         {/* Desktop Navigation */}
-        <nav className="hidden md:flex items-center space-x-6">
-          <Link to="/" className="text-sm font-medium text-primary-foreground/80 transition-all duration-300 hover:text-secondary hover:scale-110">
+        <nav className="hidden md:flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-1 xl:gap-x-5">
+          <Link to="/" className={navLinkClass}>
             Home
           </Link>
           {isAuthenticated ? (
             <>
-              <Link to="/how-it-works" className="text-sm font-medium text-primary-foreground/80 transition-all duration-300 hover:text-secondary hover:scale-110">
+              <Link to="/how-it-works" className={navLinkClass}>
                 How It Works
               </Link>
               {(!isRider && !isManager) || isAdmin ? (
                 <>
-                  <Link to="/place-order" className="text-sm font-medium text-primary-foreground/80 transition-all duration-300 hover:text-secondary hover:scale-110">
+                  <Link to="/place-order" className={navLinkClass}>
                     Place Order
                   </Link>
-                  <Link to="/order-history" className="text-sm font-medium text-primary-foreground/80 transition-all duration-300 hover:text-secondary hover:scale-110">
+                  <Link to="/order-history" className={navLinkClass}>
                     My Orders
                   </Link>
-                  <Link to="/track" className="text-sm font-medium text-primary-foreground/80 transition-all duration-300 hover:text-secondary hover:scale-110">
+                  <Link to="/track" className={navLinkClass}>
                     Track
                   </Link>
                 </>
               ) : null}
               {isRider && (
-                <Link to="/orders" className="text-sm font-medium text-primary-foreground/80 transition-all duration-300 hover:text-secondary hover:scale-110">
+                <Link to="/orders" className={navLinkClass}>
                   Orders
                 </Link>
               )}
-              <Link to="/contact" className="text-sm font-medium text-primary-foreground/80 transition-all duration-300 hover:text-secondary hover:scale-110">
+              <Link to="/contact" className={navLinkClass}>
                 Contact
               </Link>
               {isAdmin && (
                 <>
-                  <Link to="/admin" className="text-sm font-medium text-primary-foreground/80 transition-all duration-300 hover:text-secondary hover:scale-110 flex items-center gap-1">
+                  <Link to="/admin" className={cn(navLinkClass, "flex items-center gap-1")}>
                     <Shield className="h-4 w-4" />
                     Admin
                   </Link>
-                  <Link to="/admin/reports" className="text-sm font-medium text-primary-foreground/80 transition-all duration-300 hover:text-secondary hover:scale-110 flex items-center gap-1">
+                  <Link to="/admin/reports" className={cn(navLinkClass, "flex items-center gap-1")}>
                     <BarChart3 className="h-4 w-4" />
                     Reports
                   </Link>
                   {!isManager && (
-                    <Link to="/manager/whatsapp" className="text-sm font-medium text-primary-foreground/80 transition-all duration-300 hover:text-secondary hover:scale-110 flex items-center gap-1">
+                    <Link to="/manager/whatsapp" className={cn(navLinkClass, "flex items-center gap-1")}>
                       <MessageCircle className="h-4 w-4" />
                       WhatsApp
                     </Link>
@@ -158,34 +161,34 @@ export const Header = () => {
               )}
               {isManager && (
                 <>
-                  <Link to="/manager" className="text-sm font-medium text-primary-foreground/80 transition-all duration-300 hover:text-secondary hover:scale-110">
+                  <Link to="/manager" className={navLinkClass}>
                     Manager
                   </Link>
-                  <Link to="/manager/pricing" className="text-sm font-medium text-primary-foreground/80 transition-all duration-300 hover:text-secondary hover:scale-110">
+                  <Link to="/manager/pricing" className={navLinkClass}>
                     Pricing
                   </Link>
-                  <Link to="/manager/whatsapp" className="text-sm font-medium text-primary-foreground/80 transition-all duration-300 hover:text-secondary hover:scale-110">
+                  <Link to="/manager/whatsapp" className={navLinkClass}>
                     WhatsApp
                   </Link>
                 </>
               )}
               <NotificationBell />
-              <Link to="/profile" aria-label="My Profile" className="text-sm font-medium text-primary-foreground/80 transition-all duration-300 hover:text-secondary hover:scale-110 flex items-center gap-1">
+              <Link to="/profile" aria-label="My Profile" className={cn(navLinkClass, "flex items-center gap-1")}>
                 <UserCircle className="h-4 w-4" />
                 Profile
               </Link>
-              <Button variant="ghost" size="sm" onClick={handleLogout} className="text-primary-foreground/80 hover:text-secondary hover:bg-primary-foreground/10 transition-all duration-300 hover:scale-105">
+              <Button variant="ghost" size="sm" onClick={handleLogout} className="shrink-0 text-primary-foreground/80 hover:text-secondary hover:bg-primary-foreground/10 transition-colors duration-300">
                 <LogOut className="h-4 w-4 mr-2" />
                 Logout
               </Button>
             </>
           ) : (
             <>
-              <Link to="/contact" className="text-sm font-medium text-primary-foreground/80 transition-all duration-300 hover:text-secondary hover:scale-110">
+              <Link to="/contact" className={navLinkClass}>
                 Contact
               </Link>
               <Link to="/login">
-                <Button size="sm" className="bg-primary text-primary-foreground hover:bg-primary/90 transition-all duration-300 hover:scale-105">
+                <Button size="sm" className="bg-primary text-primary-foreground hover:bg-primary/90 transition-colors duration-300">
                   Login
                 </Button>
               </Link>
