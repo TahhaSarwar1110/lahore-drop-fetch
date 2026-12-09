@@ -321,7 +321,11 @@ const PlaceOrder = () => {
           variant: "destructive",
         });
       } else {
-        const message = error instanceof Error ? error.message : "Failed to place order. Please try again.";
+        const message = error instanceof Error
+          ? error.message
+          : typeof error === "object" && error !== null && "message" in error && typeof error.message === "string"
+            ? error.message
+            : "Failed to place order. Please try again.";
         toast({
           title: "Unable to Place Order",
           description: message,

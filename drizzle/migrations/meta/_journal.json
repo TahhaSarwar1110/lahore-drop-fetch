@@ -225,6 +225,13 @@
       "when": 1796244824848,
       "tag": "0031_tier_based_advance_payment",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1796847331202,
+      "tag": "0032_fix_integer_item_price_parsing",
+      "breakpoints": true
     }
   ]
 }

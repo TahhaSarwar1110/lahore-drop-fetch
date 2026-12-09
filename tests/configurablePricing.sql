@@ -17,6 +17,16 @@ BEGIN
   SELECT name INTO city FROM public.operating_cities WHERE is_active ORDER BY name LIMIT 1;
   IF m IS NULL OR c IS NULL OR city IS NULL THEN RAISE EXCEPTION 'Pricing test prerequisites are missing'; END IF;
 
+  IF public.pricing_item_line_total('{"Restaurant/Shop Name":"Test Restaurant","Item Name":"Food","Quantity":"1","Price (PKR)":"12000"}'::jsonb) <> 12000 THEN
+    RAISE EXCEPTION 'Whole-number food price must contribute Rs. 12000 to the shopping bill';
+  END IF;
+  IF public.pricing_item_line_total('{"Quantity":"2","Expected Price (PKR)":"1750"}'::jsonb) <> 3500 THEN
+    RAISE EXCEPTION 'Two items at Rs. 1750 must produce a Rs. 3500 shopping bill';
+  END IF;
+  IF public.pricing_item_line_total('{"Quantity":"2","Expected Price (PKR)":"PKR 1,250.50"}'::jsonb) <> 2501 THEN
+    RAISE EXCEPTION 'Formatted decimal prices must retain their full numeric value';
+  END IF;
+
   PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',m,'role','authenticated')::text,true);
   PERFORM public.switch_pricing_mechanism('ITEM_BASED');
   SELECT public.calculate_order_pricing(1,1000) INTO p;
