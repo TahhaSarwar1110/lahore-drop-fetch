@@ -11,11 +11,12 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { Search, Package, Users, MapPin, MessageCircle, Tags } from "lucide-react";
+import { Search, Package, Users, MapPin, MessageCircle, Tags, Globe } from "lucide-react";
 import { InboxPanel } from "@/pages/manager/WhatsAppInbox";
 import { BankDetailsManagement } from "@/components/admin/BankDetailsManagement";
 import { OperationalSettings } from "@/components/admin/OperationalSettings";
 import { PricingManagementPanel } from "@/components/pricing/PricingManagementPanel";
+import { SeoSettingsPanel } from "@/components/admin/SeoSettingsPanel";
 
 interface Order {
   id: string;
@@ -143,6 +144,10 @@ const AdminDashboard = () => {
               <TabsTrigger value="operational-settings" className="whitespace-nowrap">
                 Operational Settings
               </TabsTrigger>
+              <TabsTrigger value="seo" className="gap-2 whitespace-nowrap">
+                <Globe className="h-4 w-4" />
+                SEO
+              </TabsTrigger>
               <TabsTrigger value="whatsapp" className="gap-2 whitespace-nowrap">
                 <MessageCircle className="h-4 w-4" />
                 WhatsApp
@@ -209,6 +214,10 @@ const AdminDashboard = () => {
           </TabsContent>
           <TabsContent value="operational-settings">
             <OperationalSettings />
+          </TabsContent>
+
+          <TabsContent value="seo">
+            <SeoSettingsPanel />
           </TabsContent>
 
           <TabsContent value="whatsapp">

@@ -42,6 +42,7 @@ import { PushOptInBanner } from "./components/notifications/PushOptInBanner";
 import { WhatsAppSupportShortcut } from "./components/WhatsAppSupportButton";
 import Profile from "./pages/Profile";
 import NotFound from "./pages/NotFound";
+import { Seo } from "./components/Seo";
 
 const queryClient = new QueryClient();
 
@@ -53,6 +54,7 @@ const App = () => (
         <Sonner />
         <ScreenLoader />
         <RecoveryRedirect />
+        <Seo />
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/how-it-works" element={<HowItWorks />} />

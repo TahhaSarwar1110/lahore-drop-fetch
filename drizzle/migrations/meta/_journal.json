@@ -232,6 +232,13 @@
       "when": 1796847331202,
       "tag": "0032_fix_integer_item_price_parsing",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797802115822,
+      "tag": "0033_site_settings_seo",
+      "breakpoints": true
     }
   ]
 }
