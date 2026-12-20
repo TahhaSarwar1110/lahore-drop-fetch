@@ -11,7 +11,7 @@ import { OrderItemForm, OrderItem } from "@/components/OrderItemForm";
 import { CountryCodeSelect } from "@/components/CountryCodeSelect";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { X, MapPin, ChevronDown, ChevronUp, Pencil, Info, CheckCircle2 } from "lucide-react";
+import { X, MapPin, ChevronDown, ChevronUp, Pencil, Info, CheckCircle2, ArrowLeft, ArrowRight } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -31,6 +31,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { sendWhatsAppNotification } from "@/utils/whatsappNotification";
 import { triggerNotification } from "@/utils/notify";
 import { getItemTotalPrice } from "@/utils/orderPricing";
+import { PLACE_ORDER_STEPS, resolveStep, type PlaceOrderStep } from "@/utils/placeOrderSteps";
 import { trackPlacedOrder } from "@/lib/metaPixel";
 import { WHATSAPP_TEMPLATES } from "@/utils/whatsappTemplates";
 import {
@@ -135,6 +136,9 @@ const PlaceOrder = () => {
   const [orderPlaced, setOrderPlaced] = useState(false);
   const submittingRef = useRef(false);
   const [showDeliveryMap, setShowDeliveryMap] = useState(false);
+  // Three-step layout. The previous single-page screen is kept in PlaceOrderClassic.tsx.
+  const [step, setStep] = useState<PlaceOrderStep>(1);
+  const [stepError, setStepError] = useState<string | null>(null);
   const navigate = useNavigate();
   const { toast } = useToast();
   const shoppingBillPkr = Math.round(orderItems.reduce((total, item) => total + getItemTotalPrice(item.itemData), 0));
@@ -202,6 +206,9 @@ const PlaceOrder = () => {
     return () => subscription.unsubscribe();
   }, [navigate, toast]);
 
+  // A step's warning goes away as soon as the customer edits that step.
+  useEffect(() => { setStepError(null); }, [deliveryFromCity, deliveryAddress]);
+
   // Reset delivery location when switching away from within_city
   useEffect(() => {
     if (deliveryType !== "within_city") {
@@ -221,6 +228,9 @@ const PlaceOrder = () => {
       return [...prev, item];
     });
     setEditingItem(null);
+    setStepError(null);
+    // Show the customer that the item landed in their list.
+    setTimeout(() => document.getElementById("your-items-section")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
   };
 
   const handleRemoveItem = (id: string) => {
@@ -350,6 +360,63 @@ const PlaceOrder = () => {
     }
   };
 
+
+  const stepState = { itemCount: orderItems.length, minimum, shortfall, deliveryFromCity, deliveryAddress };
+  const currentStep = PLACE_ORDER_STEPS[step - 1];
+
+  // The step is kept in memory, not in the URL: a query string on /place-order
+  // would switch off order-placement measurement for this visit.
+  const goToStep = (target: PlaceOrderStep) => {
+    const resolved = resolveStep(target, stepState);
+    setStepError(resolved.blocker);
+    setEditingItem(null);
+    setStep(resolved.step);
+    if (resolved.step !== step) {
+      setTimeout(() => document.getElementById("place-order-top")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+    }
+  };
+
+  const cardClass = "mobile-card lg:border lg:rounded-2xl lg:shadow-lg p-4 lg:p-6";
+
+  const renderItems = (editable: boolean) =>
+    orderItems.map((item) => (
+      <div key={item.id} className="relative bg-muted/50 rounded-xl p-3 border border-border/50">
+        {editable && (
+          <div className="absolute top-2 right-2 flex gap-1">
+            <Button variant="ghost" size="sm" className="h-8 w-8 p-0 rounded-full" onClick={() => handleEditItem(item)} aria-label="Edit item">
+              <Pencil className="h-4 w-4" />
+            </Button>
+            <Button variant="ghost" size="sm" className="h-8 w-8 p-0 rounded-full" onClick={() => handleRemoveItem(item.id)} aria-label="Remove item">
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
+        )}
+        <p className="font-semibold text-sm text-primary">{item.itemType}</p>
+        <div className={`mt-1.5 text-xs text-muted-foreground space-y-0.5 ${editable ? "pr-16" : ""}`}>
+          {Object.entries(item.itemData).map(([key, value]) => (
+            <p key={key}>
+              <span className="font-medium text-foreground/70">{key}:</span> {value}
+            </p>
+          ))}
+          {item.imageUrl && <p className="text-xs text-primary">📷 Image attached</p>}
+        </div>
+      </div>
+    ));
+
+  const minimumNotice = shortfall > 0 && minimum !== null ? (
+    <div role="alert" className="rounded-xl border border-secondary/30 bg-secondary/5 p-3 text-sm text-foreground">
+      Minimum order price is {formatPkr(minimum)}. Please add more items worth at least {formatPkr(shortfall)} to place your order.
+    </div>
+  ) : pricing && !pricing.allowed ? (
+    <div role="alert" className="rounded-xl border border-secondary/30 bg-secondary/5 p-3 text-sm text-foreground">{pricing.message}</div>
+  ) : null;
+
+  const stepErrorNotice = stepError && (
+    <div role="alert" className="p-3 rounded-xl border border-destructive/30 bg-destructive/5 text-sm text-destructive">{stepError}</div>
+  );
+
+  const primaryButtonClass = "flex-1 mobile-button h-14 text-base bg-secondary text-secondary-foreground hover:bg-secondary/90 shadow-glow-accent";
+
   return (
     <div className="min-h-screen flex flex-col tap-highlight-none bg-background">
       <Header />
@@ -358,13 +425,26 @@ const PlaceOrder = () => {
         {/* Mobile: full-width native layout. Desktop: centered card layout */}
         <div className="mx-auto max-w-[1200px] lg:px-6 lg:py-10">
           <div className="grid lg:grid-cols-5 lg:gap-10">
-            {/* Left - Gradient Panel (desktop only) */}
+            {/* Left - Gradient Panel with the three steps (desktop only) */}
             <div className="hidden lg:flex lg:col-span-2 items-start justify-center bg-gradient-to-br from-primary to-accent rounded-2xl p-8 sticky top-24 self-start">
-              <div className="text-primary-foreground text-center space-y-4 py-8">
-                <h1 className="text-3xl font-bold">Place Your Order</h1>
-                <p className="text-base opacity-90 leading-relaxed">
-                  Tell us what you need and we'll get it delivered to your doorstep
-                </p>
+              <div className="text-primary-foreground space-y-6 py-6 w-full">
+                <div className="text-center space-y-3">
+                  <h1 className="text-3xl font-bold">Place Your Order</h1>
+                  <p className="text-base opacity-90 leading-relaxed">Three short steps and we'll get it delivered to your doorstep</p>
+                </div>
+                <ol className="space-y-3">
+                  {PLACE_ORDER_STEPS.map((s) => (
+                    <li key={s.step} className={`flex items-start gap-3 rounded-xl p-3 ${s.step === step ? "bg-white/15" : "opacity-70"}`}>
+                      <span className={`w-7 h-7 shrink-0 rounded-full flex items-center justify-center text-xs font-bold ${s.step <= step ? "bg-secondary text-secondary-foreground" : "bg-white/20"}`}>
+                        {s.step < step ? "✓" : s.step}
+                      </span>
+                      <span>
+                        <span className="block text-sm font-semibold">{s.title}</span>
+                        <span className="block text-xs opacity-80">{s.hint}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ol>
               </div>
             </div>
 
@@ -373,299 +453,297 @@ const PlaceOrder = () => {
               {/* Mobile page title */}
               <div className="lg:hidden px-4 pt-4 pb-2">
                 <h1 className="text-xl font-bold text-foreground">Place Your Order</h1>
-                <p className="text-sm text-muted-foreground mt-0.5">Fill in the details below</p>
               </div>
 
-              <div className="px-4 lg:px-0 pt-2 pb-1">
-                <ShoppingCoverageBanner />
+              {/* Progress */}
+              <div id="place-order-top" className="px-4 lg:px-0 pt-2 pb-1 scroll-mt-24">
+                <p className="text-xs font-semibold uppercase tracking-wide text-secondary">Step {step} of 3</p>
+                <h2 className="text-lg lg:text-xl font-bold text-foreground mt-0.5">{currentStep.title}</h2>
+                <div className="flex gap-1.5 mt-3" role="progressbar" aria-label="Order progress" aria-valuemin={1} aria-valuemax={3} aria-valuenow={step}>
+                  {PLACE_ORDER_STEPS.map((s) => (
+                    <span key={s.step} className={`h-1.5 flex-1 rounded-full ${s.step <= step ? "bg-secondary" : "bg-muted"}`} />
+                  ))}
+                </div>
               </div>
 
-              {/* Personal Info Section */}
-              <section className="px-4 lg:px-0 py-3">
-                <div className="mobile-card lg:border lg:rounded-2xl lg:shadow-lg p-4 lg:p-6 space-y-4">
-                  <h2 className="text-base font-semibold text-foreground flex items-center gap-2">
-                    <span className="w-7 h-7 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-bold">1</span>
-                    Your Details
-                  </h2>
-
-                  <div className="space-y-1.5">
-                    <label className="mobile-label">Full Name</label>
-                    <Input
-                      className="mobile-input"
-                      placeholder="Your name"
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                    />
+              {/* ---------- Step 1: items ---------- */}
+              {step === 1 && (
+                <>
+                  <div className="px-4 lg:px-0 pt-3 pb-1">
+                    <ShoppingCoverageBanner />
                   </div>
 
-                  <div className="space-y-1.5">
-                    <label className="mobile-label">Phone Number <span className="text-destructive">*</span></label>
-                    <div className="flex gap-2">
-                      <CountryCodeSelect
-                        value={countryCode}
-                        onValueChange={setCountryCode}
-                        countryCodes={countryCodes}
-                      />
-                      <Input
-                        className="mobile-input flex-1"
-                        type="tel"
-                        inputMode="numeric"
-                        placeholder={countryCodes.find(c => c.code === countryCode)?.placeholder || "Phone number"}
-                        value={phone}
-                        onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
-                        maxLength={countryCodes.find(c => c.code === countryCode)?.maxLength || 11}
+                  <section id="add-items-section" className="px-4 lg:px-0 py-3 scroll-mt-24">
+                    <div className={cardClass}>
+                      <h3 className="text-base font-semibold text-foreground mb-4">
+                        {editingItem ? "Edit Item" : orderItems.length > 0 ? "Add another item" : "Add your first item"}
+                      </h3>
+                      <OrderItemForm
+                        onAddItem={handleAddItem}
+                        initialItem={editingItem}
+                        onCancel={editingItem ? () => setEditingItem(null) : undefined}
                       />
                     </div>
-                  </div>
-                </div>
-              </section>
+                  </section>
 
-              {/* Delivery Info Section */}
-              <section className="px-4 lg:px-0 py-3">
-                <div className="mobile-card lg:border lg:rounded-2xl lg:shadow-lg p-4 lg:p-6 space-y-4">
-                  <h2 className="text-base font-semibold text-foreground flex items-center gap-2">
-                    <span className="w-7 h-7 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-bold">2</span>
-                    Delivery Info
-                  </h2>
-
-                  <div className="space-y-1.5">
-                    <Label htmlFor="delivery-from-city" className="mobile-label">Deliver From City <span className="text-destructive">*</span></Label>
-                    <Select value={deliveryFromCity} onValueChange={setDeliveryFromCity} disabled={citiesLoading || citiesError || operatingCities.length === 0}>
-                      <SelectTrigger id="delivery-from-city" className="mobile-input w-full"><SelectValue placeholder={citiesLoading ? "Loading cities…" : "Select city"} /></SelectTrigger>
-                      <SelectContent>{operatingCities.map(city => <SelectItem key={city.id} value={city.name}>{city.name}</SelectItem>)}</SelectContent>
-                    </Select>
-                    {citiesError ? <div role="alert" className="text-sm text-destructive">Could not load operating cities. <Button variant="outline" size="sm" onClick={() => reloadCities()}>Retry</Button></div> : !citiesLoading && operatingCities.length === 0 ? <p className="text-sm text-muted-foreground">No operating cities are currently available.</p> : null}
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className="mobile-label">
-                      Delivery Type <span className="text-destructive">*</span>
-                    </label>
-                    <Select
-                      value={deliveryType}
-                      onValueChange={(value: DeliveryType) => setDeliveryType(value)}
-                    >
-                      <SelectTrigger className="mobile-input w-full">
-                        <SelectValue placeholder="Select delivery type" />
-                      </SelectTrigger>
-                      <SelectContent className="bg-background border border-border z-50">
-                        <SelectItem value="within_city">Within City</SelectItem>
-                        <SelectItem value="out_of_city">Out of City</SelectItem>
-                        <SelectItem value="out_of_country">Out of Country</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  {deliveryType !== "within_city" && (
-                    <div className="rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-950/40 dark:border-amber-800 p-3">
-                      <p className="text-xs sm:text-sm text-amber-900 dark:text-amber-200">
-                        <span className="font-semibold">Note:</span> For {getDeliveryTypeLabel(deliveryType).toLowerCase()} orders, delivery charges are calculated by our manager after purchasing the goods, based on the total weight. Only service charges are billed now — you will be notified separately to pay the delivery charges before dispatch.
-                      </p>
-                    </div>
+                  {orderItems.length > 0 && (
+                    <section id="your-items-section" className="px-4 lg:px-0 py-3 scroll-mt-24">
+                      <div className={`${cardClass} space-y-3`}>
+                        <h3 className="text-base font-semibold text-foreground">Your items ({orderItems.length})</h3>
+                        {renderItems(true)}
+                        <div className="flex justify-between items-center py-2">
+                          <span className="text-sm text-muted-foreground">Estimated shopping bill</span>
+                          <span className="text-sm font-bold">PKR {shoppingBillPkr.toLocaleString()}</span>
+                        </div>
+                        {minimumNotice}
+                      </div>
+                    </section>
                   )}
 
-                  <div className="space-y-1.5">
-                    <label className="mobile-label">
-                      Delivery Address <span className="text-destructive">*</span>
-                    </label>
-                    <Input
-                      className="mobile-input"
-                      placeholder="Complete delivery address"
-                      value={deliveryAddress}
-                      onChange={(e) => setDeliveryAddress(e.target.value)}
-                    />
-                  </div>
-
-                  {/* Delivery Location Map - Only for within city */}
-                  {deliveryType === "within_city" && (
-                    <Collapsible open={showDeliveryMap} onOpenChange={setShowDeliveryMap}>
-                      <CollapsibleTrigger asChild>
-                        <Button
-                          variant="outline"
-                          className="w-full justify-between h-12 rounded-xl text-sm"
-                        >
-                          <span className="flex items-center gap-2">
-                            <MapPin className="h-4 w-4" />
-                            Select Location on Map (Optional)
-                          </span>
-                          {showDeliveryMap ? (
-                            <ChevronUp className="h-4 w-4" />
-                          ) : (
-                            <ChevronDown className="h-4 w-4" />
-                          )}
-                        </Button>
-                      </CollapsibleTrigger>
-                      <CollapsibleContent className="pt-3">
-                        <div className="space-y-2">
-                          <p className="text-xs text-muted-foreground">
-                            Tap the map to mark your delivery location
-                          </p>
-                          <LocationPickerMap
-                            onLocationSelect={(lat, lng) => setDeliveryLocation({ lat, lng })}
-                            label="Delivery Location"
-                          />
-                          {deliveryLocation && (
-                            <p className="text-sm text-green-600 font-medium">
-                              ✓ Location: {deliveryLocation.lat.toFixed(4)}, {deliveryLocation.lng.toFixed(4)}
-                            </p>
-                          )}
-                        </div>
-                      </CollapsibleContent>
-                    </Collapsible>
-                  )}
-                </div>
-              </section>
-
-              {/* Add Items Section */}
-              <section id="add-items-section" className="px-4 lg:px-0 py-3">
-                <div className="mobile-card lg:border lg:rounded-2xl lg:shadow-lg p-4 lg:p-6">
-                  <h2 className="text-base font-semibold text-foreground flex items-center gap-2 mb-4">
-                    <span className="w-7 h-7 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-bold">3</span>
-                    {editingItem ? "Edit Item" : "Add Items"}
-                  </h2>
-                  <OrderItemForm
-                    onAddItem={handleAddItem}
-                    initialItem={editingItem}
-                    onCancel={editingItem ? () => setEditingItem(null) : undefined}
-                  />
-                </div>
-              </section>
-
-              {/* Order Summary Section */}
-              {orderItems.length > 0 && (
-                <section className="px-4 lg:px-0 py-3">
-                  <div className="mobile-card lg:border lg:rounded-2xl lg:shadow-lg p-4 lg:p-6 space-y-3">
-                    <h2 className="text-base font-semibold text-foreground flex items-center gap-2">
-                      <span className="w-7 h-7 rounded-full bg-secondary text-secondary-foreground flex items-center justify-center text-xs font-bold">✓</span>
-                      Order Summary
-                    </h2>
-
-                    {orderItems.map((item) => (
-                      <div key={item.id} className="relative bg-muted/50 rounded-xl p-3 border border-border/50">
-                        <div className="absolute top-2 right-2 flex gap-1">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-8 w-8 p-0 rounded-full"
-                            onClick={() => handleEditItem(item)}
-                            aria-label="Edit item"
-                          >
-                            <Pencil className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-8 w-8 p-0 rounded-full"
-                            onClick={() => handleRemoveItem(item.id)}
-                            aria-label="Remove item"
-                          >
-                            <X className="h-4 w-4" />
-                          </Button>
-                        </div>
-                        <p className="font-semibold text-sm text-primary">{item.itemType}</p>
-                        <div className="mt-1.5 text-xs text-muted-foreground space-y-0.5 pr-16">
-                          {Object.entries(item.itemData).map(([key, value]) => (
-                            <p key={key}>
-                              <span className="font-medium text-foreground/70">{key}:</span> {value}
-                            </p>
-                          ))}
-                          {item.imageUrl && (
-                            <p className="text-xs text-primary">📷 Image attached</p>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                    
-                    {/* Summary rows */}
-                    <div className="space-y-2 pt-2">
-                      <div className="flex justify-between gap-3 py-2 border-b border-border/50">
-                        <span className="text-sm text-muted-foreground">Deliver From City</span>
-                        <span className="text-sm font-medium break-words text-right">{deliveryFromCity || "—"}</span>
-                      </div>
-                      <div className="flex justify-between items-center py-2 border-b border-border/50">
-                        <span className="text-sm text-muted-foreground">Delivery Type</span>
-                        <span className="text-sm font-medium">{getDeliveryTypeLabel(deliveryType)}</span>
-                      </div>
-                      <div className="flex justify-between items-center py-2 border-b border-border/50">
-                        <span className="text-sm text-muted-foreground">Total Items</span>
-                        <span className="text-sm font-medium">{orderItems.length}</span>
-                      </div>
-                      <div className="flex justify-between items-center py-2 border-b border-border/50">
-                        <span className="text-sm text-muted-foreground">Shopping Bill</span>
-                        <span className="text-sm font-bold">PKR {shoppingBillPkr.toLocaleString()}</span>
-                      </div>
-
-                      {pricingLoading && <p role="status" className="text-sm text-muted-foreground">Checking order eligibility…</p>}
-                      {canPlaceOrder && <div className="flex justify-between items-center gap-3 py-2 border-b border-border/50">
-                        <div>
-                          <span className="text-sm text-muted-foreground block">Delivery & Service Charges</span>
-                          {pricing?.allowed && <span className="text-xs text-muted-foreground/70">{pricing.mechanism_name} · {pricing.applied_tier}</span>}
-                        </div>
-                        <span className="text-sm font-bold shrink-0">{pricing?.service_charge_pkr != null ? `PKR ${pricing.service_charge_pkr.toLocaleString()}` : "—"}</span>
-                      </div>}
-                      {pricingError && <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm"><p className="text-destructive">Could not calculate the current charge.</p><Button variant="outline" size="sm" className="mt-2" onClick={() => refetchPricing()}>Retry pricing</Button></div>}
-                      {shortfall > 0 && minimum !== null ? (
-                        <div role="alert" className="rounded-xl border border-secondary/30 bg-secondary/5 p-3 text-sm text-foreground">
-                          Minimum order price is {formatPkr(minimum)}. Please add more items worth at least {formatPkr(shortfall)} to place your order.
-                        </div>
-                      ) : pricing && !pricing.allowed && <div role="alert" className="rounded-xl border border-secondary/30 bg-secondary/5 p-3 text-sm text-foreground">{pricing.message}</div>}
-
-                      {canPlaceOrder && <div className="flex justify-between items-center py-3 bg-primary/5 rounded-xl px-3 -mx-1">
-                        <span className="font-semibold text-sm">
-                          {deliveryType === "within_city" ? "Grand Total" : "Total Payable Now"}
-                        </span>
-                        <span className="text-lg font-bold text-primary">
-                          {pricing?.allowed && pricing.initial_payable_pkr != null ? `PKR ${pricing.initial_payable_pkr.toLocaleString()}` : "—"}
-                        </span>
-                      </div>}
-
-                      {canPlaceOrder && deliveryType !== "within_city" && (
-                        <p className="text-xs text-muted-foreground italic pt-1">
-                          * Delivery charges will be billed separately after your goods are purchased and weighed.
-                        </p>
-                      )}
-
-                      <BillingDisclaimer />
+                  <section className="px-4 lg:px-0 py-3 pb-6 safe-area-bottom space-y-2">
+                    {stepErrorNotice}
+                    <div className="flex gap-3">
+                      <Button onClick={() => goToStep(2)} className={primaryButtonClass} size="lg">
+                        Continue <ArrowRight className="h-5 w-5 ml-1" aria-hidden="true" />
+                      </Button>
                     </div>
-                  </div>
-                </section>
+                  </section>
+                </>
               )}
 
-              {/* Submit button section - with bottom safe area */}
-              <section className="px-4 lg:px-0 py-3 pb-6 safe-area-bottom">
-                <div className="space-y-2">
-                  {orderItems.length === 0 && (
-                    <div className="p-3 bg-muted border border-border rounded-xl">
-                      <p className="text-xs text-foreground">
-                        ⚠️ Add at least one item to your order
-                      </p>
+              {/* ---------- Step 2: shopping city and delivery ---------- */}
+              {step === 2 && (
+                <>
+                  <section className="px-4 lg:px-0 py-3">
+                    <div className={`${cardClass} space-y-4`}>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="delivery-from-city" className="mobile-label">Deliver From City <span className="text-destructive">*</span></Label>
+                        <Select value={deliveryFromCity} onValueChange={setDeliveryFromCity} disabled={citiesLoading || citiesError || operatingCities.length === 0}>
+                          <SelectTrigger id="delivery-from-city" className="mobile-input w-full"><SelectValue placeholder={citiesLoading ? "Loading cities…" : "Select city"} /></SelectTrigger>
+                          <SelectContent>{operatingCities.map(city => <SelectItem key={city.id} value={city.name}>{city.name}</SelectItem>)}</SelectContent>
+                        </Select>
+                        <p className="text-xs text-muted-foreground">The city where we will shop for your items.</p>
+                        {citiesError ? <div role="alert" className="text-sm text-destructive">Could not load operating cities. <Button variant="outline" size="sm" onClick={() => reloadCities()}>Retry</Button></div> : !citiesLoading && operatingCities.length === 0 ? <p className="text-sm text-muted-foreground">No operating cities are currently available.</p> : null}
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label className="mobile-label">
+                          Delivery Type <span className="text-destructive">*</span>
+                        </label>
+                        <Select value={deliveryType} onValueChange={(value: DeliveryType) => setDeliveryType(value)}>
+                          <SelectTrigger className="mobile-input w-full">
+                            <SelectValue placeholder="Select delivery type" />
+                          </SelectTrigger>
+                          <SelectContent className="bg-background border border-border z-50">
+                            <SelectItem value="within_city">Within City</SelectItem>
+                            <SelectItem value="out_of_city">Out of City</SelectItem>
+                            <SelectItem value="out_of_country">Out of Country</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      {deliveryType !== "within_city" && (
+                        <div className="rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-950/40 dark:border-amber-800 p-3">
+                          <p className="text-xs sm:text-sm text-amber-900 dark:text-amber-200">
+                            <span className="font-semibold">Note:</span> For {getDeliveryTypeLabel(deliveryType).toLowerCase()} orders, delivery charges are calculated by our manager after purchasing the goods, based on the total weight. Only service charges are billed now — you will be notified separately to pay the delivery charges before dispatch.
+                          </p>
+                        </div>
+                      )}
+
+                      <div className="space-y-1.5">
+                        <label className="mobile-label" htmlFor="delivery-address">
+                          Delivery Address <span className="text-destructive">*</span>
+                        </label>
+                        <Input
+                          id="delivery-address"
+                          className="mobile-input"
+                          placeholder="Complete delivery address"
+                          value={deliveryAddress}
+                          onChange={(e) => setDeliveryAddress(e.target.value)}
+                        />
+                      </div>
+
+                      {/* Delivery Location Map - Only for within city */}
+                      {deliveryType === "within_city" && (
+                        <Collapsible open={showDeliveryMap} onOpenChange={setShowDeliveryMap}>
+                          <CollapsibleTrigger asChild>
+                            <Button variant="outline" className="w-full justify-between h-12 rounded-xl text-sm">
+                              <span className="flex items-center gap-2">
+                                <MapPin className="h-4 w-4" />
+                                Select Location on Map (Optional)
+                              </span>
+                              {showDeliveryMap ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                            </Button>
+                          </CollapsibleTrigger>
+                          <CollapsibleContent className="pt-3">
+                            <div className="space-y-2">
+                              <p className="text-xs text-muted-foreground">Tap the map to mark your delivery location</p>
+                              <LocationPickerMap
+                                onLocationSelect={(lat, lng) => setDeliveryLocation({ lat, lng })}
+                                label="Delivery Location"
+                              />
+                              {deliveryLocation && (
+                                <p className="text-sm text-green-600 font-medium">
+                                  ✓ Location: {deliveryLocation.lat.toFixed(4)}, {deliveryLocation.lng.toFixed(4)}
+                                </p>
+                              )}
+                            </div>
+                          </CollapsibleContent>
+                        </Collapsible>
+                      )}
                     </div>
-                  )}
-                  {orderItems.length === 0 && <BillingDisclaimer />}
-                  {(!fullName || !phone || !deliveryAddress || !deliveryFromCity) && (
-                    <div className="p-3 bg-muted border border-border rounded-xl">
-                      <p className="text-xs text-foreground">
-                        ⚠️ Complete all required fields (Name, Phone, City, Address)
-                      </p>
+                  </section>
+
+                  <section className="px-4 lg:px-0 py-3 pb-6 safe-area-bottom space-y-2">
+                    {stepErrorNotice}
+                    <div className="flex gap-3">
+                      <Button variant="outline" onClick={() => goToStep(1)} className="mobile-button h-14 px-5" size="lg">
+                        <ArrowLeft className="h-5 w-5 mr-1" aria-hidden="true" /> Back
+                      </Button>
+                      <Button onClick={() => goToStep(3)} className={primaryButtonClass} size="lg">
+                        Continue <ArrowRight className="h-5 w-5 ml-1" aria-hidden="true" />
+                      </Button>
                     </div>
-                  )}
-                  <div className="flex gap-2.5 p-3 rounded-xl border border-primary/15 bg-primary/5">
-                    <Info className="h-4 w-4 mt-0.5 shrink-0 text-primary" aria-hidden="true" />
-                    <p className="text-xs leading-relaxed text-foreground">
-                      Our operating hours are <span className="font-semibold">9:00 AM to 6:00 PM (Pakistan Standard Time)</span>. Orders placed outside these hours will be processed the next working day.
-                    </p>
-                  </div>
-                  <Button
-                    onClick={handleSubmitOrder}
-                    className="w-full mobile-button h-14 text-base bg-secondary text-secondary-foreground hover:bg-secondary/90 shadow-glow-accent"
-                    size="lg"
-                    disabled={loading || orderPlaced || citiesLoading || citiesError || !deliveryFromCity || !canPlaceOrder}
-                    loading={loading}
-                  >
-                    {loading ? "Placing Order..." : "Submit Order"}
-                  </Button>
-                </div>
-              </section>
+                  </section>
+                </>
+              )}
+
+              {/* ---------- Step 3: contact details, review and submit ---------- */}
+              {step === 3 && (
+                <>
+                  <section className="px-4 lg:px-0 py-3">
+                    <div className={`${cardClass} space-y-4`}>
+                      <h3 className="text-base font-semibold text-foreground">Your contact details</h3>
+
+                      <div className="space-y-1.5">
+                        <label className="mobile-label" htmlFor="full-name">Full Name</label>
+                        <Input
+                          id="full-name"
+                          className="mobile-input"
+                          placeholder="Your name"
+                          value={fullName}
+                          onChange={(e) => setFullName(e.target.value)}
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label className="mobile-label" htmlFor="phone-number">Phone Number <span className="text-destructive">*</span></label>
+                        <div className="flex gap-2">
+                          <CountryCodeSelect value={countryCode} onValueChange={setCountryCode} countryCodes={countryCodes} />
+                          <Input
+                            id="phone-number"
+                            className="mobile-input flex-1"
+                            type="tel"
+                            inputMode="numeric"
+                            placeholder={countryCodes.find(c => c.code === countryCode)?.placeholder || "Phone number"}
+                            value={phone}
+                            onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
+                            maxLength={countryCodes.find(c => c.code === countryCode)?.maxLength || 11}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </section>
+
+                  <section className="px-4 lg:px-0 py-3">
+                    <div className={`${cardClass} space-y-3`}>
+                      <div className="flex items-center justify-between gap-3">
+                        <h3 className="text-base font-semibold text-foreground">Order Summary</h3>
+                        <Button variant="ghost" size="sm" onClick={() => goToStep(1)}>
+                          <Pencil className="h-4 w-4 mr-1" aria-hidden="true" /> Edit items
+                        </Button>
+                      </div>
+
+                      {renderItems(false)}
+
+                      <div className="space-y-2 pt-2">
+                        <div className="flex justify-between gap-3 py-2 border-b border-border/50">
+                          <span className="text-sm text-muted-foreground">Deliver From City</span>
+                          <span className="text-sm font-medium break-words text-right">{deliveryFromCity || "—"}</span>
+                        </div>
+                        <div className="flex justify-between items-center py-2 border-b border-border/50">
+                          <span className="text-sm text-muted-foreground">Delivery Type</span>
+                          <span className="text-sm font-medium">{getDeliveryTypeLabel(deliveryType)}</span>
+                        </div>
+                        <div className="flex justify-between gap-3 py-2 border-b border-border/50">
+                          <span className="text-sm text-muted-foreground shrink-0">Delivery Address</span>
+                          <span className="text-sm font-medium break-words text-right">
+                            {deliveryAddress}{" "}
+                            <button type="button" className="text-secondary underline underline-offset-2" onClick={() => goToStep(2)}>Change</button>
+                          </span>
+                        </div>
+                        <div className="flex justify-between items-center py-2 border-b border-border/50">
+                          <span className="text-sm text-muted-foreground">Total Items</span>
+                          <span className="text-sm font-medium">{orderItems.length}</span>
+                        </div>
+                        <div className="flex justify-between items-center py-2 border-b border-border/50">
+                          <span className="text-sm text-muted-foreground">Shopping Bill</span>
+                          <span className="text-sm font-bold">PKR {shoppingBillPkr.toLocaleString()}</span>
+                        </div>
+
+                        {pricingLoading && <p role="status" className="text-sm text-muted-foreground">Checking order eligibility…</p>}
+                        {canPlaceOrder && <div className="flex justify-between items-center gap-3 py-2 border-b border-border/50">
+                          <div>
+                            <span className="text-sm text-muted-foreground block">Delivery & Service Charges</span>
+                            {pricing?.allowed && <span className="text-xs text-muted-foreground/70">{pricing.mechanism_name} · {pricing.applied_tier}</span>}
+                          </div>
+                          <span className="text-sm font-bold shrink-0">{pricing?.service_charge_pkr != null ? `PKR ${pricing.service_charge_pkr.toLocaleString()}` : "—"}</span>
+                        </div>}
+                        {pricingError && <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm"><p className="text-destructive">Could not calculate the current charge.</p><Button variant="outline" size="sm" className="mt-2" onClick={() => refetchPricing()}>Retry pricing</Button></div>}
+                        {minimumNotice}
+
+                        {canPlaceOrder && <div className="flex justify-between items-center py-3 bg-primary/5 rounded-xl px-3 -mx-1">
+                          <span className="font-semibold text-sm">
+                            {deliveryType === "within_city" ? "Grand Total" : "Total Payable Now"}
+                          </span>
+                          <span className="text-lg font-bold text-primary">
+                            {pricing?.allowed && pricing.initial_payable_pkr != null ? `PKR ${pricing.initial_payable_pkr.toLocaleString()}` : "—"}
+                          </span>
+                        </div>}
+
+                        {canPlaceOrder && deliveryType !== "within_city" && (
+                          <p className="text-xs text-muted-foreground italic pt-1">
+                            * Delivery charges will be billed separately after your goods are purchased and weighed.
+                          </p>
+                        )}
+
+                        <BillingDisclaimer />
+                      </div>
+                    </div>
+                  </section>
+
+                  {/* Submit button section - with bottom safe area */}
+                  <section className="px-4 lg:px-0 py-3 pb-6 safe-area-bottom">
+                    <div className="space-y-2">
+                      {(!fullName || !phone) && (
+                        <div className="p-3 bg-muted border border-border rounded-xl">
+                          <p className="text-xs text-foreground">⚠️ Enter your name and phone number to place the order</p>
+                        </div>
+                      )}
+                      <div className="flex gap-2.5 p-3 rounded-xl border border-primary/15 bg-primary/5">
+                        <Info className="h-4 w-4 mt-0.5 shrink-0 text-primary" aria-hidden="true" />
+                        <p className="text-xs leading-relaxed text-foreground">
+                          Our operating hours are <span className="font-semibold">9:00 AM to 6:00 PM (Pakistan Standard Time)</span>. Orders placed outside these hours will be processed the next working day.
+                        </p>
+                      </div>
+                      <div className="flex gap-3">
+                        <Button variant="outline" onClick={() => goToStep(2)} className="mobile-button h-14 px-5" size="lg" disabled={loading || orderPlaced}>
+                          <ArrowLeft className="h-5 w-5 mr-1" aria-hidden="true" /> Back
+                        </Button>
+                        <Button
+                          onClick={handleSubmitOrder}
+                          className={primaryButtonClass}
+                          size="lg"
+                          disabled={loading || orderPlaced || citiesLoading || citiesError || !deliveryFromCity || !canPlaceOrder}
+                          loading={loading}
+                        >
+                          {loading ? "Placing Order..." : "Submit Order"}
+                        </Button>
+                      </div>
+                    </div>
+                  </section>
+                </>
+              )}
             </div>
           </div>
         </div>
