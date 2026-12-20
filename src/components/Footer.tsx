@@ -11,6 +11,7 @@ export const Footer = () => {
     { label: "Place Order", href: "/place-order" },
     { label: "Track Order", href: "/track" },
     { label: "Contact Us", href: "/contact" },
+    { label: "Overseas Shopping Guide", href: "/blog/pakistani-shopping-guide" },
   ];
 
   const legalLinks = [

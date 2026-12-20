@@ -36,6 +36,14 @@ export const SEO_PAGES = [
       "Talk to the Tabedaar team on WhatsApp or email contact@tabedaar.com. We are open 9:00 AM to 6:00 PM (PKT) at IP Building, Gulberg, Lahore.",
   },
   {
+    key: "shopping-guide",
+    path: "/blog/pakistani-shopping-guide",
+    label: "Overseas Shopping Guide",
+    title: "Shopping from Pakistan: Overseas Guide – Tabedaar.com",
+    description:
+      "Shop from Lahore with Tabedaar, your personal shopper in Pakistan. Learn about item requests, advance payments, shopping proofs and overseas delivery.",
+  },
+  {
     key: "privacy",
     path: "/privacy",
     label: "Privacy Policy",

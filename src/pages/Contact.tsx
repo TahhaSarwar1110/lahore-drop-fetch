@@ -56,7 +56,7 @@ const Contact = () => {
         <div className="container mx-auto px-4 max-w-2xl">
           <Card>
             <CardHeader>
-              <h1 className="text-3xl font-semibold leading-none tracking-tight">Contact Us</h1>
+              <h1 className="text-3xl font-semibold leading-none tracking-tight">Contact Tabedaar Support</h1>
               <CardDescription>
                 Have questions? We'd love to hear from you. Send us a message and we'll respond as soon as possible.
               </CardDescription>

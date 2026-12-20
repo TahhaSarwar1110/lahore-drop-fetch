@@ -42,3 +42,6 @@
 - [x] Replace manager active-rider cards with a paginated data table and verify signed-in flow
 - [x] Add admin financial totals for received sales, actual spending, completed refunds and charges
 - [x] Add separate admin report for pending refunds and outstanding customer payments; verify calculations and signed-in views
+- [x] Correct SEO headings; verify named buttons and existing homepage Organization/WebSite structured data.
+- [x] Add approved overseas shopping guide, site links, public SEO settings and crawler entries; browser and SEO tests passed.
+- [ ] Per-page metadata/social previews for crawlers that do not run JavaScript — existing browser tags are verified; full correction requires approval for server-rendered pages.

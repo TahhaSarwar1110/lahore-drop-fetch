@@ -310,7 +310,7 @@ export function SeoSettingsPanel() {
               <FileBlock path="/robots.txt" content={files.data?.["/robots.txt"]} />
               <FileBlock path="/sitemap.xml" content={files.data?.["/sitemap.xml"]} />
               {files.data?.["/sitemap.xml"] !== undefined && files.data["/sitemap.xml"].trim() !== buildSitemapXml().trim() && (
-                <p className="text-sm text-destructive">The live sitemap does not list exactly the six public pages. It needs a new website build.</p>
+                <p className="text-sm text-destructive">The live sitemap does not match the {SEO_PAGES.length} public pages. It needs a new website build.</p>
               )}
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-medium">/llms.txt</p>

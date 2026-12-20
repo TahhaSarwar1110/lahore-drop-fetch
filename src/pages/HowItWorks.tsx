@@ -14,6 +14,9 @@ const HowItWorks = () => {
         <section className="py-12 lg:py-16">
           <div className="container mx-auto px-4">
             <HowItWorksContent headingLevel="h1" />
+            <p className="max-w-3xl mx-auto mt-8 text-center text-muted-foreground">
+              Shopping from abroad? Read our <Link to="/blog/pakistani-shopping-guide" className="font-medium text-primary underline underline-offset-4">guide for overseas customers</Link> for item details, payment and international delivery checks.
+            </p>
 
             <div className="max-w-3xl mx-auto mt-8 rounded-2xl border bg-card p-6 shadow-sm">
               <h2 className="font-bold text-lg mb-3 flex items-center gap-2">

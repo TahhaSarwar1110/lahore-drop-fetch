@@ -90,7 +90,8 @@ describe("SEO settings", () => {
     expect(readFileSync("public/sitemap.xml", "utf8")).toBe(buildSitemapXml());
     expect(readFileSync("public/llms.txt", "utf8")).toBe(buildLlmsTxt(defaultSeoSettings()));
     const sitemap = readFileSync("public/sitemap.xml", "utf8");
-    expect(sitemap.match(/<loc>/g)).toHaveLength(6);
+    expect(sitemap.match(/<loc>/g)).toHaveLength(SEO_PAGES.length);
+    expect(sitemap).toContain("https://tabedaar.com/blog/pakistani-shopping-guide");
     for (const hidden of ["login", "signup", "admin", "manager", "order", "profile", "track"]) expect(sitemap).not.toContain(hidden);
     expect(readFileSync("public/robots.txt", "utf8")).toContain("Sitemap: https://tabedaar.com/sitemap.xml");
   });

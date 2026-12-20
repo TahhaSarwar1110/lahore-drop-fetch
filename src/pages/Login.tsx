@@ -172,7 +172,7 @@ const Login = () => {
       <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-primary to-accent items-center justify-center p-12">
         <div className="text-primary-foreground text-center space-y-6">
           <div className="inline-block bg-white rounded-2xl p-4"><img src={logo} alt="Tabedaar.com" className="h-16 xl:h-20 w-auto object-contain" /></div>
-          <h1 className="text-5xl font-bold">Welcome Back</h1>
+          <h1 className="text-5xl font-bold">Sign in to Tabedaar</h1>
           <p className="text-xl opacity-90">
             Login to continue your shopping experience with Tabedaar.com
           </p>
