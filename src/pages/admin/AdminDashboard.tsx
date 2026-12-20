@@ -17,6 +17,7 @@ import { BankDetailsManagement } from "@/components/admin/BankDetailsManagement"
 import { OperationalSettings } from "@/components/admin/OperationalSettings";
 import { PricingManagementPanel } from "@/components/pricing/PricingManagementPanel";
 import { SeoSettingsPanel } from "@/components/admin/SeoSettingsPanel";
+import { ContactMessages } from "@/components/admin/ContactMessages";
 
 interface Order {
   id: string;
@@ -148,6 +149,7 @@ const AdminDashboard = () => {
                 <Globe className="h-4 w-4" />
                 SEO
               </TabsTrigger>
+              <TabsTrigger value="contact-messages" className="whitespace-nowrap">Contact Messages</TabsTrigger>
               <TabsTrigger value="whatsapp" className="gap-2 whitespace-nowrap">
                 <MessageCircle className="h-4 w-4" />
                 WhatsApp
@@ -218,6 +220,10 @@ const AdminDashboard = () => {
 
           <TabsContent value="seo">
             <SeoSettingsPanel />
+          </TabsContent>
+
+          <TabsContent value="contact-messages">
+            <ContactMessages />
           </TabsContent>
 
           <TabsContent value="whatsapp">

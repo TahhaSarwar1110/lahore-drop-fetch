@@ -98,6 +98,37 @@ export type Database = {
         }
         Relationships: []
       }
+      contact_submissions: {
+        Row: {
+          created_at: string
+          email: string
+          email_status: string
+          id: string
+          message: string
+          name: string
+          phone: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email: string
+          email_status?: string
+          id: string
+          message: string
+          name: string
+          phone: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          email_status?: string
+          id?: string
+          message?: string
+          name?: string
+          phone?: string
+        }
+        Relationships: []
+      }
       item_pickups: {
         Row: {
           actual_paid_pkr: number | null

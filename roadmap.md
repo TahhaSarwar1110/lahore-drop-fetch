@@ -1,3 +1,4 @@
+- [x] Fix both contact SEO findings: real save and support email verified, anonymous/manager reads blocked, failure retention and retry tests passed; admin presentation/pagination checked with browser fixtures. Real admin sign-in remains untested (current account is Manager).
 - [x] Tier-based advance payment: settings, frozen per-order advance, rider gate, payment stages, admin overrides, customer/manager/admin breakdowns.
 - [ ] Live-test the advance flow end to end (confirm → advance → shopping → remaining → delivery) with real manager, customer and admin accounts.
 - [x] Configurable item-based/order-value pricing engine; Manager tier boundaries, switching, homepage and validation verified.

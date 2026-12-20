@@ -97,11 +97,11 @@ export const Footer = () => {
               </li>
               <li>
                 <a 
-                  href="mailto:info@tabedaar.com" 
+                  href="mailto:contact@tabedaar.com"
                   className="flex items-center gap-3 text-white/70 hover:text-white transition-colors text-sm"
                 >
                   <Mail className="h-5 w-5 flex-shrink-0" />
-                  <span>info@tabedaar.com</span>
+                  <span>contact@tabedaar.com</span>
                 </a>
               </li>
             </ul>
