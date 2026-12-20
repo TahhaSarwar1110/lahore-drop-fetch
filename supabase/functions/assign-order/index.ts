@@ -81,7 +81,7 @@ serve(async (req) => {
     // Fetch order to validate status and payment
     const { data: order, error: orderError } = await supabaseClient
       .from('orders')
-      .select('status, payment_status, order_total_pkr, paid_amount_pkr, payment_verification, delivery_charges')
+      .select('status, payment_status, order_total_pkr, paid_amount_pkr, payment_verification, delivery_charges, advance_required_pkr')
       .eq('id', order_id)
       .single();
 
@@ -101,12 +101,16 @@ serve(async (req) => {
       });
     }
 
-    const paymentConfirmed = order.order_total_pkr == null
-      ? order.payment_status === 'confirmed'
-      : order.payment_verification === 'verified' && order.paid_amount_pkr >= order.order_total_pkr + Math.round(Number(order.delivery_charges || 0));
+    const paymentConfirmed = order.advance_required_pkr != null
+      ? order.payment_verification === 'verified' && order.paid_amount_pkr >= order.advance_required_pkr
+      : order.order_total_pkr == null
+        ? order.payment_status === 'confirmed'
+        : order.payment_verification === 'verified' && order.paid_amount_pkr >= order.order_total_pkr + Math.round(Number(order.delivery_charges || 0));
     if (!paymentConfirmed) {
       return new Response(JSON.stringify({ 
-        error: 'Cannot assign rider: payment must be confirmed first.' 
+        error: order.advance_required_pkr != null
+          ? 'Cannot assign rider: the required advance must be verified first.'
+          : 'Cannot assign rider: full payment must be confirmed first.'
       }), {
         status: 400,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },

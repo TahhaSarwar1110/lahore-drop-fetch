@@ -19,7 +19,7 @@ import { ExpenseReview } from "@/components/manager/ExpenseReview";
 import { RefundManager } from "@/components/manager/RefundManager";
 import { DeliveryChargesInput } from "@/components/manager/DeliveryChargesInput";
 import { DeliveryPaymentConfirmation } from "@/components/manager/DeliveryPaymentConfirmation";
-import { hasVerifiedOrderPayment, isFinanciallySettled, canMarkReadyForDelivery, getSettlementTotal } from "@/utils/orderFinancials";
+import { hasVerifiedOrderPayment, hasVerifiedAssignmentPayment, isFinanciallySettled, canMarkReadyForDelivery, getSettlementTotal } from "@/utils/orderFinancials";
 import { StorageImage } from "@/components/StorageImage";
 import { sendNotificationEmail } from "@/utils/notificationHelper";
 import { triggerNotification } from "@/utils/notify";
@@ -56,6 +56,7 @@ interface Order {
   order_total_pkr: number | null;
   paid_amount_pkr: number;
   payment_verification: string;
+  advance_required_pkr?: number | null;
   payment_rejection_reason: string | null;
   shopping_expense_pkr: number | null;
   expense_status: string | null;
@@ -228,8 +229,20 @@ const ManagerOrderDetails = () => {
     return hasVerifiedOrderPayment(order.order_total_pkr, order.paid_amount_pkr, order.payment_verification, order.payment_status, Number(order.delivery_charges || 0));
   };
 
+  const isPaymentReadyForAssignment = () => {
+    if (!order) return false;
+    return hasVerifiedAssignmentPayment(
+      order.order_total_pkr,
+      order.paid_amount_pkr,
+      order.payment_verification,
+      order.payment_status,
+      Number(order.delivery_charges || 0),
+      order.advance_required_pkr
+    );
+  };
+
   const canAssignRider = () => {
-    return order?.status !== "Cancelled" && allItemsApproved() && order?.confirmed_at && isPaymentConfirmed();
+    return order?.status !== "Cancelled" && allItemsApproved() && order?.confirmed_at && isPaymentReadyForAssignment();
   };
 
   // Order flow: items reviewed -> order confirmed -> payment verified
@@ -416,7 +429,7 @@ const ManagerOrderDetails = () => {
             </Card>
           )}
 
-          {order.status !== "Cancelled" && order.confirmed_at && !isPaymentConfirmed() && !order.order_assignments?.rider_id && (
+          {order.status !== "Cancelled" && order.confirmed_at && !isPaymentReadyForAssignment() && !order.order_assignments?.rider_id && (
             <Card className="mb-6 border-yellow-500 bg-yellow-500/5">
               <CardContent className="p-4">
                 <div className="flex items-start gap-3">
@@ -424,7 +437,9 @@ const ManagerOrderDetails = () => {
                   <div>
                     <h3 className="text-yellow-700 dark:text-yellow-400 font-semibold mb-2">Waiting for Payment</h3>
                     <p className="text-sm text-muted-foreground">
-                      Order is confirmed. Rider can only be assigned after payment is verified.
+                      {order.advance_required_pkr != null
+                        ? "Order is confirmed. The required advance must be verified before a rider can be assigned."
+                        : "Order is confirmed. Full payment must be verified before a rider can be assigned."}
                     </p>
                   </div>
                 </div>
@@ -432,7 +447,7 @@ const ManagerOrderDetails = () => {
             </Card>
           )}
 
-          {order.status !== "Cancelled" && order.confirmed_at && isPaymentConfirmed() && !order.order_assignments?.rider_id && (
+          {order.status !== "Cancelled" && order.confirmed_at && isPaymentReadyForAssignment() && !order.order_assignments?.rider_id && (
             <Card className="mb-6 border-green-500 bg-green-500/5">
               <CardContent className="p-4">
                 <div className="flex items-start gap-3">
@@ -440,7 +455,9 @@ const ManagerOrderDetails = () => {
                   <div>
                     <h3 className="text-green-700 dark:text-green-400 font-semibold mb-2">Ready to Assign Rider</h3>
                     <p className="text-sm text-muted-foreground">
-                      Payment confirmed. Please assign a rider to proceed with delivery.
+                      {order.advance_required_pkr != null && !isPaymentConfirmed()
+                        ? "Required advance verified. Please assign a rider to begin shopping."
+                        : "Payment confirmed. Please assign a rider to proceed with delivery."}
                     </p>
                   </div>
                 </div>
@@ -644,7 +661,9 @@ const ManagerOrderDetails = () => {
                               : "Please review and approve all items before assigning a rider"
                             : !order?.confirmed_at
                             ? "Please confirm the order before assigning a rider"
-                            : "Payment must be verified before assigning a rider"}
+                            : order.advance_required_pkr != null
+                            ? "The required advance must be verified before assigning a rider"
+                            : "Full payment must be verified before assigning a rider"}
                         </p>
                       </div>
                     ) : (

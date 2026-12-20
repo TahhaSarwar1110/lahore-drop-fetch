@@ -44,6 +44,18 @@ export const hasVerifiedOrderPayment = (
   ? legacyStatus === "confirmed"
   : canApproveOrder(orderTotal + Math.round(deliveryCharges), paidAmount, verification);
 
+/** Assignment may begin once a configured advance is verified; legacy orders still require full payment. */
+export const hasVerifiedAssignmentPayment = (
+  orderTotal: number | null | undefined,
+  paidAmount: number,
+  verification: string | null | undefined,
+  legacyStatus: string | null | undefined,
+  deliveryCharges: number = 0,
+  advanceRequired: number | null | undefined = null
+): boolean => advanceRequired != null
+  ? verification === "verified" && paidAmount >= advanceRequired
+  : hasVerifiedOrderPayment(orderTotal, paidAmount, verification, legacyStatus, deliveryCharges);
+
 /** Customer balance = verified payment − verified shopping expense. */
 export const getCustomerBalance = (paidAmount: number, shoppingExpense: number, bundleCharges: number = 0, deliveryCharges: number = 0): number =>
   paidAmount - getSettlementTotal(shoppingExpense, bundleCharges, deliveryCharges);

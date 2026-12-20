@@ -11,11 +11,21 @@ import {
   canSkipReadyForDelivery,
   getItemPaidAmount,
   hasVerifiedOrderPayment,
+  hasVerifiedAssignmentPayment,
   getCustomerPaymentDisplay,
   isValidCustomerPaymentAmount,
 } from "../src/utils/orderFinancials";
 
 describe("order financial reconciliation rules", () => {
+  it("allows rider assignment once the verified advance is covered, without requiring the full order total", () => {
+    expect(hasVerifiedAssignmentPayment(16500, 6600, "verified", "pending", 0, 6600)).toBe(true);
+    expect(hasVerifiedAssignmentPayment(16500, 6599, "verified", "pending", 0, 6600)).toBe(false);
+    expect(hasVerifiedAssignmentPayment(16500, 6600, "pending", "confirmed", 0, 6600)).toBe(false);
+  });
+  it("keeps full-payment requirements for orders without an advance", () => {
+    expect(hasVerifiedAssignmentPayment(16500, 6600, "verified", "confirmed")).toBe(false);
+    expect(hasVerifiedAssignmentPayment(16500, 16500, "verified", "pending")).toBe(true);
+  });
   it("requires separate delivery charges in verified assignment payment without doubling the bundle", () => {
     expect(hasVerifiedOrderPayment(12699, 12699, "verified", "confirmed", 500)).toBe(false);
     expect(hasVerifiedOrderPayment(12699, 13199, "verified", "confirmed", 500)).toBe(true);
