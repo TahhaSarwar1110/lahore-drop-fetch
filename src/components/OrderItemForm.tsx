@@ -43,6 +43,7 @@ export const OrderItemForm = ({ onAddItem, initialItem, submitLabel, onCancel }:
   const [viewImageOpen, setViewImageOpen] = useState(false);
   const [pickupLocation, setPickupLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [showPickupMap, setShowPickupMap] = useState(false);
+  const [showMoreDetails, setShowMoreDetails] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
@@ -57,6 +58,7 @@ export const OrderItemForm = ({ onAddItem, initialItem, submitLabel, onCancel }:
     setExistingImageUrl("");
     setPickupLocation(null);
     setShowPickupMap(false);
+    setShowMoreDetails(false);
     if (fileInputRef.current) fileInputRef.current.value = "";
     if (cameraInputRef.current) cameraInputRef.current.value = "";
   };
@@ -90,10 +92,8 @@ export const OrderItemForm = ({ onAddItem, initialItem, submitLabel, onCancel }:
       { label: "Shop/Store Name", type: "text", placeholder: "Name of store", required: true },
       { label: "Item Description", type: "text", placeholder: "What you want to buy", required: true },
       { label: "Dress Code", type: "text", placeholder: "Dress/suit code or article number", required: true },
-      { label: "Brand", type: "text", placeholder: "Brand name (optional)" },
       { label: "Quantity", type: "number", placeholder: "1 (optional)", min: 1 },
       { label: "Expected Price (PKR)", type: "number", placeholder: "Price per item", required: true, min: 0 },
-      { label: "Approx. Weight (kg)", type: "number", placeholder: "e.g. 0.5 (optional)", min: 0 },
       { label: "Special Instructions", type: "textarea", placeholder: "Any specific requirements (optional)" },
     ],
     Food: [
@@ -108,7 +108,6 @@ export const OrderItemForm = ({ onAddItem, initialItem, submitLabel, onCancel }:
       { label: "Item Description", type: "text", placeholder: "What you need", required: true },
       { label: "Quantity", type: "number", placeholder: "1 (optional)", min: 1 },
       { label: "Price (PKR)", type: "number", placeholder: "Price per item", required: true, min: 0 },
-      { label: "Approx. Weight (kg)", type: "number", placeholder: "e.g. 2 (optional)", min: 0 },
       { label: "Instructions", type: "textarea", placeholder: "Any specific requirements (optional)" },
     ],
     Gifts: [
@@ -116,14 +115,12 @@ export const OrderItemForm = ({ onAddItem, initialItem, submitLabel, onCancel }:
       { label: "Gift Description", type: "text", placeholder: "Flowers, Cake, etc.", required: true },
       { label: "Quantity", type: "number", placeholder: "1 (optional)", min: 1 },
       { label: "Price (PKR)", type: "number", placeholder: "Price per item", required: true, min: 0 },
-      { label: "Approx. Weight (kg)", type: "number", placeholder: "e.g. 1 (optional)", min: 0 },
       { label: "Instructions", type: "textarea", placeholder: "Message on card, etc. (optional)" },
     ],
     Others: [
       { label: "Shop/Location Name", type: "text", placeholder: "Where to get it from", required: true },
       { label: "Description", type: "textarea", placeholder: "Describe what you need", required: true },
       { label: "Price (PKR)", type: "number", placeholder: "Price per item", required: true, min: 0 },
-      { label: "Approx. Weight (kg)", type: "number", placeholder: "e.g. 1 (optional)", min: 0 },
       { label: "Instructions", type: "textarea", placeholder: "Any specific requirements (optional)" },
     ],
   };
@@ -294,6 +291,53 @@ export const OrderItemForm = ({ onAddItem, initialItem, submitLabel, onCancel }:
     });
   };
 
+  const renderField = (field: (typeof itemTypeFields)[string][number]) => {
+            const isPrice = field.label.toLowerCase().includes("price");
+            const isQuantity = field.label.toLowerCase().includes("quantity");
+            return (
+              <div key={field.label} className="space-y-2 w-full">
+                <label htmlFor={`item-field-${field.label}`} className="mobile-label">
+                  {field.label}
+                  {field.required && <span className="text-destructive ml-1">*</span>}
+                </label>
+                {field.type === "textarea" ? (
+                  <Textarea
+                    id={`item-field-${field.label}`}
+                    className="mobile-input min-h-[100px] py-3 w-full"
+                    placeholder={field.placeholder}
+                    value={formData[field.label] || ""}
+                    onChange={(e) => handleFieldChange(field.label, e.target.value)}
+                    rows={3}
+                  />
+                ) : isPrice || isQuantity ? (
+                  <Input
+                    id={`item-field-${field.label}`}
+                    className="mobile-input w-full [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    type="text"
+                    inputMode="numeric"
+                    placeholder={field.placeholder}
+                    value={formData[field.label] || ""}
+                    onChange={(e) => {
+                      // Strip anything that's not a digit (removes '-', letters, spinners not applicable)
+                      const cleaned = e.target.value.replace(/[^0-9]/g, "");
+                      handleFieldChange(field.label, cleaned);
+                    }}
+                  />
+                ) : (
+                  <Input
+                    id={`item-field-${field.label}`}
+                    className="mobile-input w-full"
+                    type={field.type}
+                    placeholder={field.placeholder}
+                    value={formData[field.label] || ""}
+                    onChange={(e) => handleFieldChange(field.label, e.target.value)}
+                    min={field.min}
+                  />
+                )}
+              </div>
+            );
+  };
+
   return (
     <div className="space-y-5 w-full max-w-full overflow-hidden">
       <div className="space-y-2 w-full">
@@ -314,49 +358,7 @@ export const OrderItemForm = ({ onAddItem, initialItem, submitLabel, onCancel }:
 
       {itemType && itemTypeFields[itemType] && (
         <>
-          {itemTypeFields[itemType].map((field) => {
-            const isPrice = field.label.toLowerCase().includes("price");
-            const isQuantity = field.label.toLowerCase().includes("quantity");
-            return (
-              <div key={field.label} className="space-y-2 w-full">
-                <label className="mobile-label">
-                  {field.label}
-                  {field.required && <span className="text-destructive ml-1">*</span>}
-                </label>
-                {field.type === "textarea" ? (
-                  <Textarea
-                    className="mobile-input min-h-[100px] py-3 w-full"
-                    placeholder={field.placeholder}
-                    value={formData[field.label] || ""}
-                    onChange={(e) => handleFieldChange(field.label, e.target.value)}
-                    rows={3}
-                  />
-                ) : isPrice || isQuantity ? (
-                  <Input
-                    className="mobile-input w-full [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                    type="text"
-                    inputMode="numeric"
-                    placeholder={field.placeholder}
-                    value={formData[field.label] || ""}
-                    onChange={(e) => {
-                      // Strip anything that's not a digit (removes '-', letters, spinners not applicable)
-                      const cleaned = e.target.value.replace(/[^0-9]/g, "");
-                      handleFieldChange(field.label, cleaned);
-                    }}
-                  />
-                ) : (
-                  <Input
-                    className="mobile-input w-full"
-                    type={field.type}
-                    placeholder={field.placeholder}
-                    value={formData[field.label] || ""}
-                    onChange={(e) => handleFieldChange(field.label, e.target.value)}
-                    min={field.min}
-                  />
-                )}
-              </div>
-            );
-          })}
+          {itemTypeFields[itemType].filter((field) => !field.label.toLowerCase().includes("instructions")).map(renderField)}
 
           <div className="space-y-2 w-full">
             <label className="mobile-label">
@@ -432,12 +434,21 @@ export const OrderItemForm = ({ onAddItem, initialItem, submitLabel, onCancel }:
 
 
 
-          <div className="border-t pt-4 space-y-4 w-full">
+          <Collapsible open={showMoreDetails} onOpenChange={setShowMoreDetails} className="border-t pt-4 w-full">
+            <CollapsibleTrigger asChild>
+              <Button type="button" variant="outline" className="w-full justify-between h-12 rounded-xl">
+                <span>Add more details (optional)</span>
+                {showMoreDetails ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+              </Button>
+            </CollapsibleTrigger>
+            <CollapsibleContent className="pt-4 space-y-4">
+              {itemTypeFields[itemType].filter((field) => field.label.toLowerCase().includes("instructions")).map(renderField)}
             
             <div className="space-y-2 w-full">
-              <label className="mobile-label">Pickup Address (Optional)</label>
+              <label htmlFor="item-pickup-address" className="mobile-label">Pickup Address (Optional)</label>
               <Input
                 className="mobile-input w-full"
+                id="item-pickup-address"
                 placeholder="Enter pickup address for this item"
                 value={formData["Pickup Address"] || ""}
                 onChange={(e) => handleFieldChange("Pickup Address", e.target.value)}
@@ -446,7 +457,7 @@ export const OrderItemForm = ({ onAddItem, initialItem, submitLabel, onCancel }:
 
             <Collapsible open={showPickupMap} onOpenChange={setShowPickupMap}>
               <CollapsibleTrigger asChild>
-                <Button variant="outline" className="w-full justify-between h-12 rounded-xl">
+                <Button type="button" variant="outline" className="w-full justify-between h-12 rounded-xl">
                   <span className="flex items-center gap-2">
                     <MapPin className="h-4 w-4" />
                     <span className="text-sm">Select Pickup on Map</span>
@@ -469,7 +480,8 @@ export const OrderItemForm = ({ onAddItem, initialItem, submitLabel, onCancel }:
                 </div>
               </CollapsibleContent>
             </Collapsible>
-          </div>
+            </CollapsibleContent>
+          </Collapsible>
 
           <div className="space-y-3 pt-2">
             {!isFormValid() && (
