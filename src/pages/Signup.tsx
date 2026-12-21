@@ -55,6 +55,7 @@ const Signup = () => {
   const [countryCode, setCountryCode] = useState("+92");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [passwordRuleError, setPasswordRuleError] = useState(false);
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -62,6 +63,7 @@ const Signup = () => {
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    setPasswordRuleError(false);
 
     const fullPhoneNumber = `${countryCode}${phone.replace(/^0+/, '')}`;
     const signupSchema = createSignupSchema(countryCode);
@@ -129,6 +131,13 @@ const Signup = () => {
             description: "This mobile number or email is already registered. Please login instead.",
             variant: "destructive",
           });
+        } else if (/weak|easy to guess|pwned|at least \d+ characters/i.test(error.message)) {
+          setPasswordRuleError(true);
+          toast({
+            title: "Choose a stronger password",
+            description: "This password is too common or too short. Use at least 6 characters and avoid common passwords like \"123456\" or \"password123\" - try a mix of unrelated words and numbers.",
+            variant: "destructive",
+          });
         } else {
           toast({
             title: "Error",
@@ -149,6 +158,7 @@ const Signup = () => {
       }
     } catch (error) {
       if (error instanceof z.ZodError) {
+        if (error.errors[0].path[0] === "password") setPasswordRuleError(true);
         toast({
           title: "Validation Error",
           description: error.errors[0].message,
@@ -251,7 +261,11 @@ const Signup = () => {
                   onChange={(e) => setPassword(e.target.value)}
                   required
                   className="mobile-input"
+                  aria-describedby="password-hint"
                 />
+                <p id="password-hint" className={`text-xs ${passwordRuleError ? "text-destructive font-medium" : "text-muted-foreground"}`}>
+                  Use at least 6 characters and avoid common passwords such as "123456" or "password123". Try a mix of unrelated words and numbers.
+                </p>
               </div>
 
               <Button type="submit" className="w-full mobile-button btn-cta" disabled={loading} loading={loading}>
