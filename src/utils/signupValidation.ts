@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { passwordPolicySchema } from "./passwordPolicy";
 
 export const createContactSignupSchema = (minLength: number, maxLength: number, countryName: string) =>
   z.object({
@@ -6,5 +7,5 @@ export const createContactSignupSchema = (minLength: number, maxLength: number, 
     phone: z.string().trim().min(1, "Mobile number is required").refine(value => /^\d+$/.test(value) && value.length >= minLength && value.length <= maxLength,
       `Enter a valid ${minLength === maxLength ? minLength : `${minLength}-${maxLength}`} digit mobile number for ${countryName}`),
     email: z.string().trim().email("Enter a valid email address").optional().or(z.literal("")),
-    password: z.string().min(6, "Password must be at least 6 characters"),
+    password: passwordPolicySchema,
   });

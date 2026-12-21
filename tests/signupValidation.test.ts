@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { createContactSignupSchema } from "../src/utils/signupValidation";
 
 const schema = createContactSignupSchema(10, 10, "Pakistan");
-const base = { fullName: "Test Customer", password: "test-password" };
+const base = { fullName: "Test Customer", password: "test-pass1" };
 test("registration accepts mobile only", () => {
   expect(schema.safeParse({ ...base, phone: "3001234567", email: "" }).success).toBe(true);
 });

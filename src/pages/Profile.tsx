@@ -19,10 +19,13 @@ const profileSchema = z.object({
   email: z.string().trim().email("Enter a valid email address").optional().or(z.literal("")),
 });
 
+import { PasswordRules } from "@/components/PasswordRules";
+import { passwordPolicySchema } from "@/utils/passwordPolicy";
+
 const passwordSchema = z
   .object({
     current: z.string().min(1, "Enter your current password"),
-    next: z.string().min(8, "New password must be at least 8 characters").max(72),
+    next: passwordPolicySchema,
     confirm: z.string(),
   })
   .refine((v) => v.next === v.confirm, { message: "Passwords do not match", path: ["confirm"] })
@@ -214,7 +217,7 @@ const Profile = () => {
                 <div className="space-y-2">
                   <Label htmlFor="next">New password</Label>
                   <PasswordInput id="next" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" />
-                  <p className="text-xs text-muted-foreground">At least 8 characters.</p>
+                  <PasswordRules password={next} />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="confirm">Confirm new password</Label>

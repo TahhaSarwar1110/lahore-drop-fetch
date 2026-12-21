@@ -11,6 +11,8 @@ import { useToast } from "@/hooks/use-toast";
 import { z } from "zod";
 import { normalizePhoneDigits, phoneToSyntheticEmail } from "@/utils/phoneAuth";
 import { createContactSignupSchema } from "@/utils/signupValidation";
+import { PasswordRules } from "@/components/PasswordRules";
+import { COMMON_PASSWORD_MESSAGE, isRejectedPasswordError } from "@/utils/passwordPolicy";
 import logo from "@/assets/tabedaar-logo.png";
 
 const countryCodes = [
@@ -131,11 +133,11 @@ const Signup = () => {
             description: "This mobile number or email is already registered. Please login instead.",
             variant: "destructive",
           });
-        } else if (/weak|easy to guess|pwned|at least \d+ characters/i.test(error.message)) {
+        } else if (isRejectedPasswordError(error.message)) {
           setPasswordRuleError(true);
           toast({
             title: "Choose a stronger password",
-            description: "This password is too common or too short. Use at least 6 characters and avoid common passwords like \"123456\" or \"password123\" - try a mix of unrelated words and numbers.",
+            description: COMMON_PASSWORD_MESSAGE,
             variant: "destructive",
           });
         } else {
@@ -263,9 +265,7 @@ const Signup = () => {
                   className="mobile-input"
                   aria-describedby="password-hint"
                 />
-                <p id="password-hint" className={`text-xs ${passwordRuleError ? "text-destructive font-medium" : "text-muted-foreground"}`}>
-                  Use at least 6 characters and avoid common passwords such as "123456" or "password123". Try a mix of unrelated words and numbers.
-                </p>
+                <PasswordRules id="password-hint" password={password} showErrors={passwordRuleError} />
               </div>
 
               <Button type="submit" className="w-full mobile-button btn-cta" disabled={loading} loading={loading}>

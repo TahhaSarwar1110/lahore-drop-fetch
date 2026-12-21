@@ -6,11 +6,14 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { PasswordRules } from "@/components/PasswordRules";
+import { COMMON_PASSWORD_MESSAGE, PASSWORD_POLICY_MESSAGE, isPasswordValid, isRejectedPasswordError } from "@/utils/passwordPolicy";
 import logo from "@/assets/tabedaar-logo.png";
 
 const ResetPassword = () => {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showRuleErrors, setShowRuleErrors] = useState(false);
   const [loading, setLoading] = useState(false);
   const [isRecovery, setIsRecovery] = useState(false);
   const [checking, setChecking] = useState(true);
@@ -41,8 +44,9 @@ const ResetPassword = () => {
 
   const handleReset = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (password.length < 6) {
-      toast({ title: "Password too short", description: "Password must be at least 6 characters", variant: "destructive" });
+    if (!isPasswordValid(password)) {
+      setShowRuleErrors(true);
+      toast({ title: "Password does not meet the rules", description: PASSWORD_POLICY_MESSAGE, variant: "destructive" });
       return;
     }
     if (password !== confirmPassword) {
@@ -53,7 +57,7 @@ const ResetPassword = () => {
     const { error } = await supabase.auth.updateUser({ password });
     setLoading(false);
     if (error) {
-      toast({ title: "Could not update password", description: error.message, variant: "destructive" });
+      toast({ title: "Could not update password", description: isRejectedPasswordError(error.message) ? COMMON_PASSWORD_MESSAGE : error.message, variant: "destructive" });
       return;
     }
     sessionStorage.removeItem("tabedaar_password_recovery");
@@ -100,7 +104,9 @@ const ResetPassword = () => {
                     onChange={(e) => setPassword(e.target.value)}
                     required
                     className="mobile-input"
+                    aria-describedby="new-password-rules"
                   />
+                  <PasswordRules id="new-password-rules" password={password} showErrors={showRuleErrors} />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="confirm-password" className="mobile-label">Confirm Password</Label>
