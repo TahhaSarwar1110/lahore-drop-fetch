@@ -85,8 +85,9 @@ export function AdvancePaymentCard({ order, view, onChanged }: { order: AdvanceO
       <CardContent className="space-y-2 text-sm">
         <Row label={view === "customer" ? "Order Total" : "Agreed Order Amount"} value={rs(order.agreed_amount_pkr)} />
         <Row label={`Advance (${Number(order.advance_percent)}%${view !== "customer" && order.advance_tier_label ? ` · ${order.advance_tier_label}` : ""})`} value={rs(order.advance_required_pkr)} />
+        {view === "manager" && <Row label="Advance Paid (verified)" value={rs((order.advance_required_pkr ?? 0) - advanceStillDue(order))} />}
         <Row label={view === "customer" ? "Paid & verified" : "Total Customer Payments (verified)"} value={rs(paid)} />
-        {!finalVerified && <Row label="Remaining After Shopping" value={rs(expectedRemainingAfterAdvance(order))} />}
+        {!finalVerified && <Row label={view === "manager" ? "Remaining Balance" : "Remaining After Shopping"} value={rs(expectedRemainingAfterAdvance(order))} strong={view === "manager"} />}
         {finalVerified && (
           <>
             <div className="border-t pt-2" />

@@ -28,6 +28,7 @@ interface PaymentVerificationProps {
   bundleCharges?: number;
   deliveryCharges?: number;
   chargesDescription?: string | null;
+  showFinancialSummary?: boolean;
   onUpdate: () => void;
 }
 
@@ -46,6 +47,7 @@ export function PaymentVerification(props: PaymentVerificationProps) {
     bundleCharges = 0,
     deliveryCharges = 0,
     chargesDescription,
+    showFinancialSummary = true,
     onUpdate,
   } = props;
   const [amount, setAmount] = useState<string>("");
@@ -140,48 +142,48 @@ export function PaymentVerification(props: PaymentVerificationProps) {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="grid gap-2 text-sm">
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">Order Total</span>
-            <span className="font-medium">Rs. {goodsTotal.toLocaleString()}</span>
-          </div>
-          {expenseVerified && (
+        {showFinancialSummary && (
+          <div className="grid gap-2 text-sm">
             <div className="flex justify-between">
-              <span className="text-muted-foreground">Verified Shopping Expense</span>
-              <span className="font-medium">Rs. {(shoppingExpense as number).toLocaleString()}</span>
+              <span className="text-muted-foreground">Order Total</span>
+              <span className="font-medium">Rs. {goodsTotal.toLocaleString()}</span>
             </div>
-          )}
-          <div className="flex justify-between gap-3">
-            <span className="text-muted-foreground">Delivery & Service Charges (Bundle)</span>
-            <span className="font-medium shrink-0">Rs. {bundleCharges.toLocaleString()}</span>
-          </div>
-          {chargesDescription && <p className="text-xs text-muted-foreground">{chargesDescription}</p>}
-          {deliveryCharges > 0 && <div className="flex justify-between gap-3"><span className="text-muted-foreground">Additional Delivery Charges</span><span className="font-medium shrink-0">Rs. {deliveryCharges.toLocaleString()}</span></div>}
-          <div className="flex justify-between gap-3"><span className="text-muted-foreground">{expenseVerified ? "Total Settlement Bill" : "Total Payable"}</span><span className="font-medium shrink-0">Rs. {settlementTarget.toLocaleString()}</span></div>
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">Verified Amount Received</span>
-            <span className="font-medium">Rs. {paidAmount.toLocaleString()}</span>
-          </div>
-          {expenseVerified ? (
-            remainingToSettle > 0 ? (
-              <div className="flex justify-between text-destructive">
-                <span>Remaining settlement amount</span>
-                <span className="font-medium">Rs. {remainingToSettle.toLocaleString()}</span>
+            {expenseVerified && (
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Verified Shopping Expense</span>
+                <span className="font-medium">Rs. {(shoppingExpense as number).toLocaleString()}</span>
               </div>
+            )}
+            <div className="flex justify-between gap-3">
+              <span className="text-muted-foreground">Delivery & Service Charges (Bundle)</span>
+              <span className="font-medium shrink-0">Rs. {bundleCharges.toLocaleString()}</span>
+            </div>
+            {chargesDescription && <p className="text-xs text-muted-foreground">{chargesDescription}</p>}
+            {deliveryCharges > 0 && <div className="flex justify-between gap-3"><span className="text-muted-foreground">Additional Delivery Charges</span><span className="font-medium shrink-0">Rs. {deliveryCharges.toLocaleString()}</span></div>}
+            <div className="flex justify-between gap-3"><span className="text-muted-foreground">{expenseVerified ? "Total Settlement Bill" : "Total Payable"}</span><span className="font-medium shrink-0">Rs. {settlementTarget.toLocaleString()}</span></div>
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Verified Amount Received</span>
+              <span className="font-medium">Rs. {paidAmount.toLocaleString()}</span>
+            </div>
+            {expenseVerified ? (
+              remainingToSettle > 0 ? (
+                <div className="flex justify-between text-destructive">
+                  <span>Remaining settlement amount</span>
+                  <span className="font-medium">Rs. {remainingToSettle.toLocaleString()}</span>
+                </div>
+              ) : (
+                <p className="text-xs text-green-700 dark:text-green-300">
+                  Payment covers shopping and delivery/service charges. Any refund is processed separately from delivery.
+                </p>
+              )
             ) : (
-              <p className="text-xs text-green-700 dark:text-green-300">
-                Payment covers shopping and delivery/service charges. Any refund is processed separately from delivery.
-              </p>
-            )
-          ) : (
-            (
               <div className="flex justify-between text-destructive">
                 <span>Outstanding</span>
                 <span className="font-medium">Rs. {outstanding.toLocaleString()}</span>
               </div>
-            )
-          )}
-        </div>
+            )}
+          </div>
+        )}
 
         {allProofs.length > 0 ? (
           <div>

@@ -35,6 +35,7 @@ interface ExpenseReviewProps {
   expenseNotes: string | null;
   expenseSubmittedAt: string | null;
   rejectionReason: string | null;
+  showItemBreakdown?: boolean;
   onUpdate: () => void;
 }
 
@@ -50,6 +51,7 @@ export const ExpenseReview = ({
   expenseNotes,
   expenseSubmittedAt,
   rejectionReason,
+  showItemBreakdown = true,
   onUpdate,
 }: ExpenseReviewProps) => {
   const [receipts, setReceipts] = useState<ReceiptRow[]>([]);
@@ -140,30 +142,31 @@ export const ExpenseReview = ({
     }
   };
 
-  const itemBreakdown = purchases.length > 0 && (
+  const visiblePurchases = showItemBreakdown ? purchases : purchases.filter((purchase) => purchase.proofs.length > 0);
+  const itemBreakdown = visiblePurchases.length > 0 && (
     <div className="space-y-3">
-      <p className="text-sm font-medium">Item Purchases</p>
-      {purchases.map((p) => (
+      <p className="text-sm font-medium">{showItemBreakdown ? "Item Purchases" : "Purchase Proofs"}</p>
+      {visiblePurchases.map((p) => (
         <div key={p.id} className="rounded-md border p-3 space-y-2">
-          <div className="flex flex-wrap justify-between gap-2 text-sm">
-            <span className="font-medium break-words">{p.name}</span>
-            <span>
-              {p.managerPrice != null && <span className="text-muted-foreground">Price Rs. {p.managerPrice.toLocaleString()} · </span>}
-              <span className="font-semibold">
-                {p.actualPaid != null ? `Paid Rs. ${p.actualPaid.toLocaleString()}` : "Not picked yet"}
+          {showItemBreakdown ? (
+            <div className="flex flex-wrap justify-between gap-2 text-sm">
+              <span className="font-medium break-words">{p.name}</span>
+              <span>
+                {p.managerPrice != null && <span className="text-muted-foreground">Price Rs. {p.managerPrice.toLocaleString()} · </span>}
+                <span className="font-semibold">
+                  {p.actualPaid != null ? `Paid Rs. ${p.actualPaid.toLocaleString()}` : "Not picked yet"}
+                </span>
               </span>
-            </span>
-          </div>
-          {p.notAvailable && (
+            </div>
+          ) : <p className="text-sm font-medium break-words">{p.name}</p>}
+          {showItemBreakdown && p.notAvailable && (
             <p className="text-sm text-destructive break-words">Not available{p.unavailableReason ? `: ${p.unavailableReason}` : ""} (Rs. 0)</p>
           )}
-          {p.proofs.length > 0 && (
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              {p.proofs.map((f: { path: string }, i: number) => (
-                <StorageImage key={f.path} bucket="pickup-proofs" src={f.path} alt={`Proof ${i + 1}`} className="h-28 w-full object-cover rounded-md border" />
-              ))}
-            </div>
-          )}
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            {p.proofs.map((f: { path: string }, i: number) => (
+              <StorageImage key={f.path} bucket="pickup-proofs" src={f.path} alt={`Proof ${i + 1}`} className="h-28 w-full object-cover rounded-md border" />
+            ))}
+          </div>
         </div>
       ))}
     </div>

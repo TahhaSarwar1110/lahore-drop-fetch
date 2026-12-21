@@ -13,9 +13,7 @@ import { canCancelManagerOrder } from "@/utils/orderCancellation";
 import { toast } from "sonner";
 import { OrderItemApproval } from "@/components/manager/OrderItemApproval";
 import { AdditionalCharges } from "@/components/manager/AdditionalCharges";
-import { PaymentVerification } from "@/components/manager/PaymentVerification";
-import { AdvancePaymentCard } from "@/components/payments/AdvancePaymentCard";
-import { ExpenseReview } from "@/components/manager/ExpenseReview";
+import { ManagerPaymentOverview, type ManagerItemPickup } from "@/components/manager/ManagerPaymentOverview";
 import { RefundManager } from "@/components/manager/RefundManager";
 import { DeliveryChargesInput } from "@/components/manager/DeliveryChargesInput";
 import { DeliveryPaymentConfirmation } from "@/components/manager/DeliveryPaymentConfirmation";
@@ -57,6 +55,10 @@ interface Order {
   paid_amount_pkr: number;
   payment_verification: string;
   advance_required_pkr?: number | null;
+  agreed_amount_pkr?: number | null;
+  advance_percent?: number | string | null;
+  advance_tier_label?: string | null;
+  payment_stage?: string | null;
   payment_rejection_reason: string | null;
   shopping_expense_pkr: number | null;
   expense_status: string | null;
@@ -101,6 +103,7 @@ const ManagerOrderDetails = () => {
   const navigate = useNavigate();
   const [order, setOrder] = useState<Order | null>(null);
   const [orderItems, setOrderItems] = useState<OrderItem[]>([]);
+  const [itemPickups, setItemPickups] = useState<ManagerItemPickup[]>([]);
   const [loading, setLoading] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isManager, setIsManager] = useState(false);
@@ -193,7 +196,18 @@ const ManagerOrderDetails = () => {
         .eq("order_id", orderId);
 
       if (itemsError) throw itemsError;
-      setOrderItems(itemsData || []);
+      const items = itemsData || [];
+      setOrderItems(items);
+
+      const itemIds = items.map(item => item.id);
+      const { data: pickupsData, error: pickupsError } = itemIds.length > 0
+        ? await supabase
+          .from("item_pickups")
+          .select("order_item_id, actual_paid_pkr, not_available, unavailable_reason")
+          .in("order_item_id", itemIds)
+        : { data: [], error: null };
+      if (pickupsError) throw pickupsError;
+      setItemPickups(pickupsData || []);
     } catch (error) {
       console.error("Error fetching order details:", error);
       toast.error("Failed to load order details");
@@ -503,41 +517,13 @@ const ManagerOrderDetails = () => {
               </CardContent>
             </Card>
 
-            {/* Payment Verification - only after the order is confirmed */}
-            {(order as any).advance_required_pkr != null && (
-              <AdvancePaymentCard order={order as any} view="manager" />
-            )}
-            {order.confirmed_at && (
-            <PaymentVerification
-              orderId={order.id}
-              orderTotal={order.order_total_pkr ?? 0}
-              paidAmount={order.paid_amount_pkr ?? 0}
-              verification={order.payment_verification || "pending"}
-              rejectionReason={order.payment_rejection_reason}
-              paymentProofUrl={order.payment_proof_url}
-              paymentProofName={order.payment_proof_name}
-              paymentSubmittedAt={order.payment_submitted_at}
-              shoppingExpense={order.shopping_expense_pkr}
-              expenseStatus={order.expense_status}
-              bundleCharges={Number(order.additional_charges || 0)}
-              deliveryCharges={Number(order.delivery_charges || 0)}
-              chargesDescription={order.charges_description}
+            <ManagerPaymentOverview
+              order={order}
+              items={orderItems}
+              pickups={itemPickups}
+              hasAssignedRider={!!order.order_assignments?.rider_id}
               onUpdate={fetchOrderDetails}
             />
-            )}
-
-            {/* Rider shopping expense review */}
-            {order.order_assignments?.rider_id && (
-              <ExpenseReview
-                orderId={order.id}
-                expenseAmount={order.shopping_expense_pkr}
-                expenseStatus={order.expense_status}
-                expenseNotes={order.expense_notes}
-                expenseSubmittedAt={order.expense_submitted_at}
-                rejectionReason={order.expense_rejection_reason}
-                onUpdate={fetchOrderDetails}
-              />
-            )}
 
             {/* Refund management when the customer overpaid */}
             {order.customer_balance_pkr !== null && order.customer_balance_pkr > 0 && (
