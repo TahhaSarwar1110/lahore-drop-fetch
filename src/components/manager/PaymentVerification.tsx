@@ -61,16 +61,19 @@ export function PaymentVerification(props: PaymentVerificationProps) {
   const [proofs, setProofs] = useState<{ id: string; file_url: string; file_name: string; created_at: string; submitted_amount_pkr?: number | null; payment_type?: string | null; payment_method?: string | null; transaction_reference?: string | null }[]>([]);
 
   const loadProofs = useCallback(async () => {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("order_payment_proofs")
       .select("id, file_url, file_name, created_at, submitted_amount_pkr, payment_type, payment_method, transaction_reference")
       .eq("order_id", orderId)
-      .order("created_at", { ascending: true });
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true });
+    if (error) throw error;
     setProofs(data ?? []);
+    return data ?? [];
   }, [orderId, paymentSubmittedAt]);
 
   useEffect(() => {
-    void loadProofs();
+    void loadProofs().catch(() => toast.error("Unable to load payment proofs. Verification will check them again before saving."));
   }, [loadProofs]);
 
   const expenseVerified = expenseStatus === "verified" && typeof shoppingExpense === "number";
@@ -95,8 +98,6 @@ export function PaymentVerification(props: PaymentVerificationProps) {
   })();
 
   const parsedAmount = parseInt(amount.replace(/[^0-9]/g, ""), 10);
-  const latestProof = proofs[proofs.length - 1];
-  const submittedAmount = latestProof?.submitted_amount_pkr ?? (customerSubmittedAmount && customerSubmittedAmount > 0 ? customerSubmittedAmount : null);
   const outstanding = getOutstandingAmount(settlementTarget, paidAmount);
 
   const submit = async (approved: boolean, confirmedAmount?: number) => {
@@ -105,19 +106,24 @@ export function PaymentVerification(props: PaymentVerificationProps) {
       toast.error("Enter the amount actually received from the customer");
       return;
     }
-    if (approved && confirmedAmount === undefined) {
-      const mismatch = getPaymentAmountMismatch(amountToVerify, submittedAmount);
-      if (mismatch) {
-        setAmountMismatch(mismatch);
-        return;
-      }
-    }
     if (!approved && !reason.trim()) {
       toast.error("A rejection reason is required");
       return;
     }
     try {
       setSaving(true);
+      if (approved && confirmedAmount === undefined) {
+        // Never compare against partially loaded history: the order's declared
+        // amount can be zero even when its latest advance proof has an amount.
+        const currentProofs = await loadProofs();
+        const latestProof = currentProofs[currentProofs.length - 1];
+        const submittedAmount = latestProof?.submitted_amount_pkr ?? (customerSubmittedAmount && customerSubmittedAmount > 0 ? customerSubmittedAmount : null);
+        const mismatch = getPaymentAmountMismatch(amountToVerify, submittedAmount);
+        if (mismatch) {
+          setAmountMismatch(mismatch);
+          return;
+        }
+      }
       const { error } = await supabase.rpc("verify_order_payment", {
         p_order_id: orderId,
         p_paid_amount: amountToVerify,
@@ -135,7 +141,7 @@ export function PaymentVerification(props: PaymentVerificationProps) {
       }
       toast.success(approved ? "Payment verified — settlement updated" : "Payment rejected");
       setAmount("");
-      void loadProofs();
+      void loadProofs().catch(() => toast.error("Payment saved, but proofs could not be refreshed. Reload to see them."));
       onUpdate();
     } catch (error: any) {
       console.error("Payment verification error:", error);

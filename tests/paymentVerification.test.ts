@@ -20,6 +20,15 @@ describe("manager payment amount confirmation", () => {
     });
   });
 
+  it("requires confirmation for Rs. 8,000 against the customer's Rs. 2,640 advance", () => {
+    expect(getPaymentAmountMismatch(8000, 2640)).toEqual({
+      submittedAmount: 2640,
+      enteredAmount: 8000,
+      difference: 5360,
+      direction: "greater",
+    });
+  });
+
   it("does not interrupt an exact match or a legacy payment without a submitted amount", () => {
     expect(getPaymentAmountMismatch(778, 778)).toBeNull();
     expect(getPaymentAmountMismatch(778, null)).toBeNull();
