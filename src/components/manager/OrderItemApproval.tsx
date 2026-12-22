@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { getItemTotalPrice } from "@/utils/orderPricing";
+import { getSubmittedItemDetails, parseSubmittedItemData } from "@/utils/submittedItemDetails";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Check, X } from "lucide-react";
@@ -23,6 +24,8 @@ interface OrderItem {
   approved_at: string | null;
   image_url: string | null;
   manager_price_pkr?: number | null;
+  pickup_latitude?: number | string | null;
+  pickup_longitude?: number | string | null;
 }
 
 interface OrderItemApprovalProps {
@@ -226,6 +229,8 @@ export const OrderItemApproval = ({ items, orderId, onUpdate, isLocked = false }
       </div>
       {items.map((item) => {
         const currentStatus = statusMap[item.id] || item.approval_status;
+        const itemData = parseSubmittedItemData(item.item_data);
+        const submittedDetails = getSubmittedItemDetails(item.item_data);
         return (
         <Card key={item.id} className={currentStatus !== item.approval_status ? "border-primary" : ""}>
           <CardHeader>
@@ -233,7 +238,7 @@ export const OrderItemApproval = ({ items, orderId, onUpdate, isLocked = false }
               <div className="flex-1">
                 <CardTitle className="text-base">{item.item_type}</CardTitle>
                 <CardDescription>
-                  {item.item_data.shopName || item.item_data.address}
+                  {String(itemData.shopName || itemData.address || "")}
                 </CardDescription>
               </div>
               <Badge className={getStatusColor(currentStatus)}>
@@ -254,68 +259,25 @@ export const OrderItemApproval = ({ items, orderId, onUpdate, isLocked = false }
                 </div>
               )}
 
-              {/* Item Details Grid */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-muted/30 p-4 rounded-lg">
-                {/* Shop/Store/Restaurant Name */}
-                {(item.item_data["Shop/Store Name"] || item.item_data["Restaurant/Shop Name"] || 
-                  item.item_data["Shop Name"] || item.item_data["Shop/Location Name"]) && (
-                  <div>
-                    <p className="text-sm font-semibold text-foreground">Shop/Store Name</p>
-                    <p className="text-sm text-muted-foreground">
-                      {item.item_data["Shop/Store Name"] || item.item_data["Restaurant/Shop Name"] || 
-                       item.item_data["Shop Name"] || item.item_data["Shop/Location Name"]}
-                    </p>
+              {/* Show every submitted field, including category-specific and legacy details. */}
+              <dl className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-muted/30 p-4 rounded-lg">
+                {submittedDetails.map(({ label, value }) => (
+                  <div key={label} className="min-w-0">
+                    <dt className="text-sm font-semibold text-foreground break-words">{label}</dt>
+                    <dd className={`whitespace-pre-wrap break-words ${/price/i.test(label) ? "text-lg font-bold text-primary" : "text-sm text-muted-foreground"}`}>
+                      {value}
+                    </dd>
+                  </div>
+                ))}
+                {item.pickup_latitude != null && item.pickup_longitude != null && (
+                  <div className="min-w-0">
+                    <dt className="text-sm font-semibold text-foreground">Pickup Location</dt>
+                    <dd className="text-sm text-muted-foreground break-words">
+                      {item.pickup_latitude}, {item.pickup_longitude}
+                    </dd>
                   </div>
                 )}
-
-                {/* Item Description */}
-                {(item.item_data["Item Description"] || item.item_data["Item Name"] || 
-                  item.item_data["Gift Description"] || item.item_data["Description"]) && (
-                  <div>
-                    <p className="text-sm font-semibold text-foreground">Item Description</p>
-                    <p className="text-sm text-muted-foreground">
-                      {item.item_data["Item Description"] || item.item_data["Item Name"] || 
-                       item.item_data["Gift Description"] || item.item_data["Description"]}
-                    </p>
-                  </div>
-                )}
-
-                {/* Brand */}
-                {item.item_data["Brand"] && (
-                  <div>
-                    <p className="text-sm font-semibold text-foreground">Brand</p>
-                    <p className="text-sm text-muted-foreground">{item.item_data["Brand"]}</p>
-                  </div>
-                )}
-
-                {/* Quantity */}
-                {item.item_data["Quantity"] && (
-                  <div>
-                    <p className="text-sm font-semibold text-foreground">Quantity</p>
-                    <p className="text-sm text-muted-foreground">{item.item_data["Quantity"]}</p>
-                  </div>
-                )}
-
-                {/* Price */}
-                {(item.item_data["Expected Price (PKR)"] || item.item_data["Price (PKR)"]) && (
-                  <div>
-                    <p className="text-sm font-semibold text-foreground">Expected Price</p>
-                    <p className="text-lg font-bold text-primary">
-                      PKR {item.item_data["Expected Price (PKR)"] || item.item_data["Price (PKR)"]}
-                    </p>
-                  </div>
-                )}
-
-                {/* Special Instructions */}
-                {(item.item_data["Special Instructions"] || item.item_data["Instructions"]) && (
-                  <div className="md:col-span-2">
-                    <p className="text-sm font-semibold text-foreground">Special Instructions</p>
-                    <p className="text-sm text-muted-foreground">
-                      {item.item_data["Special Instructions"] || item.item_data["Instructions"]}
-                    </p>
-                  </div>
-                )}
-              </div>
+              </dl>
 
               {/* Verified price */}
               {isLocked ? (
