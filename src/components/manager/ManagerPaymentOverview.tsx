@@ -31,6 +31,7 @@ type FinancialOrder = AdvanceOrder & {
   payment_proof_url: string | null;
   payment_proof_name: string | null;
   payment_submitted_at: string | null;
+  customer_submitted_amount_pkr?: number | null;
   expense_notes: string | null;
   expense_submitted_at: string | null;
   expense_rejection_reason: string | null;
@@ -144,6 +145,7 @@ export function ManagerPaymentOverview({ order, items, pickups, hasAssignedRider
                 orderId={order.id}
                 orderTotal={order.order_total_pkr ?? 0}
                 paidAmount={order.paid_amount_pkr ?? 0}
+                customerSubmittedAmount={order.customer_submitted_amount_pkr}
                 verification={order.payment_verification || "pending"}
                 rejectionReason={order.payment_rejection_reason}
                 paymentProofUrl={order.payment_proof_url}

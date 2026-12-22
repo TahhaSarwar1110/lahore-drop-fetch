@@ -13,11 +13,14 @@ import { Banknote, ShieldCheck, ShieldX, ExternalLink } from "lucide-react";
 import { openAttachment } from "@/utils/attachmentStorage";
 import { getOutstandingAmount, getGoodsOrderTotal, getSettlementTotal, PAYMENT_VERIFICATION_LABELS } from "@/utils/orderFinancials";
 import { triggerNotification } from "@/utils/notify";
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { getPaymentAmountMismatch, type PaymentAmountMismatch } from "@/utils/paymentVerification";
 
 interface PaymentVerificationProps {
   orderId: string;
   orderTotal: number;
   paidAmount: number;
+  customerSubmittedAmount?: number | null;
   verification: string;
   rejectionReason: string | null;
   paymentProofUrl: string | null;
@@ -37,6 +40,7 @@ export function PaymentVerification(props: PaymentVerificationProps) {
     orderId,
     orderTotal,
     paidAmount,
+    customerSubmittedAmount,
     verification,
     rejectionReason,
     paymentProofUrl,
@@ -53,6 +57,7 @@ export function PaymentVerification(props: PaymentVerificationProps) {
   const [amount, setAmount] = useState<string>("");
   const [reason, setReason] = useState("");
   const [saving, setSaving] = useState(false);
+  const [amountMismatch, setAmountMismatch] = useState<PaymentAmountMismatch | null>(null);
   const [proofs, setProofs] = useState<{ id: string; file_url: string; file_name: string; created_at: string; submitted_amount_pkr?: number | null; payment_type?: string | null; payment_method?: string | null; transaction_reference?: string | null }[]>([]);
 
   const loadProofs = useCallback(async () => {
@@ -90,12 +95,22 @@ export function PaymentVerification(props: PaymentVerificationProps) {
   })();
 
   const parsedAmount = parseInt(amount.replace(/[^0-9]/g, ""), 10);
+  const latestProof = proofs[proofs.length - 1];
+  const submittedAmount = latestProof?.submitted_amount_pkr ?? (customerSubmittedAmount && customerSubmittedAmount > 0 ? customerSubmittedAmount : null);
   const outstanding = getOutstandingAmount(settlementTarget, paidAmount);
 
-  const submit = async (approved: boolean) => {
-    if (!Number.isFinite(parsedAmount) || parsedAmount < 0) {
+  const submit = async (approved: boolean, confirmedAmount?: number) => {
+    const amountToVerify = confirmedAmount ?? parsedAmount;
+    if (!Number.isFinite(amountToVerify) || amountToVerify < 0) {
       toast.error("Enter the amount actually received from the customer");
       return;
+    }
+    if (approved && confirmedAmount === undefined) {
+      const mismatch = getPaymentAmountMismatch(amountToVerify, submittedAmount);
+      if (mismatch) {
+        setAmountMismatch(mismatch);
+        return;
+      }
     }
     if (!approved && !reason.trim()) {
       toast.error("A rejection reason is required");
@@ -105,7 +120,7 @@ export function PaymentVerification(props: PaymentVerificationProps) {
       setSaving(true);
       const { error } = await supabase.rpc("verify_order_payment", {
         p_order_id: orderId,
-        p_paid_amount: parsedAmount,
+        p_paid_amount: amountToVerify,
         p_approved: approved,
         p_reason: approved ? null : reason.trim(),
       });
@@ -130,7 +145,15 @@ export function PaymentVerification(props: PaymentVerificationProps) {
     }
   };
 
+  const confirmMismatchedAmount = async () => {
+    if (!amountMismatch) return;
+    const enteredAmount = amountMismatch.enteredAmount;
+    setAmountMismatch(null);
+    await submit(true, enteredAmount);
+  };
+
   return (
+    <>
     <Card>
       <CardHeader>
         <CardTitle className="text-base flex items-center gap-2">
@@ -254,5 +277,31 @@ export function PaymentVerification(props: PaymentVerificationProps) {
         ) : null}
       </CardContent>
     </Card>
+    <AlertDialog open={amountMismatch !== null} onOpenChange={(open) => { if (!open && !saving) setAmountMismatch(null); }}>
+      <AlertDialogContent className="max-w-[calc(100%-2rem)] sm:max-w-lg" data-testid="payment-amount-confirmation">
+        <AlertDialogHeader>
+          <AlertDialogTitle>Confirm different payment amount</AlertDialogTitle>
+          <AlertDialogDescription className="space-y-3">
+            <span className="block">
+              The latest submitted payment is <strong>Rs. {amountMismatch?.submittedAmount.toLocaleString()}</strong>, but you entered <strong>Rs. {amountMismatch?.enteredAmount.toLocaleString()}</strong>.
+            </span>
+            {amountMismatch && (
+              <span className="block font-medium text-foreground">
+                This is Rs. {amountMismatch.difference.toLocaleString()} {amountMismatch.direction === "less" ? "less" : "more"} than the submitted amount.
+              </span>
+            )}
+            <span className="block">Continue only if the entered amount is the amount actually received.</span>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter className="gap-2">
+          <AlertDialogCancel disabled={saving}>Go Back</AlertDialogCancel>
+          <Button type="button" onClick={confirmMismatchedAmount} loading={saving} disabled={saving}>
+            <ShieldCheck className="h-4 w-4 mr-1" />
+            Confirm Verification
+          </Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+    </>
   );
 };
