@@ -1579,6 +1579,10 @@ export type Database = {
         Args: { _rider_id: string }
         Returns: string[]
       }
+      get_public_advance_payment_settings: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       get_rider_ids_for_user_orders: {
         Args: { _user_id: string }
         Returns: string[]

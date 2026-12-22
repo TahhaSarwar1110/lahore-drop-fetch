@@ -5,6 +5,9 @@ import {
   ShoppingCart,
   Truck,
 } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { type AdvanceTier } from "@/utils/advancePayment";
 
 const steps = [
   {
@@ -22,7 +25,7 @@ const steps = [
   {
     icon: CreditCard,
     title: "Pay an Advance",
-    description: "Pay only a part (30%–60%) based on your order value",
+    description: "Pay the required advance based on your confirmed order value",
     step: 3,
   },
   {
@@ -44,6 +47,24 @@ type HowItWorksContentProps = {
 };
 
 export function HowItWorksContent({ headingLevel: Heading = "h2" }: HowItWorksContentProps) {
+  const { data: settings, isLoading, isError } = useQuery({
+    queryKey: ["advance-payment-settings", "public"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .rpc("get_public_advance_payment_settings");
+      if (error) throw error;
+      if (!data) throw new Error("Advance payment settings are unavailable");
+      return data as unknown as { enabled: boolean; tiers: AdvanceTier[] };
+    },
+  });
+  const tiers = settings?.enabled ? [...settings.tiers].sort((a, b) => a.min - b.min) : [];
+  const percentRange = tiers.length ? [...new Set(tiers.map((tier) => tier.percent))].sort((a, b) => a - b) : [];
+  const advanceDescription = settings?.enabled && percentRange.length
+    ? `Pay only a part (${percentRange[0]}%${percentRange.length > 1 ? `–${percentRange[percentRange.length - 1]}%` : ""}) based on your confirmed order value`
+    : settings?.enabled === false
+      ? "Pay the full confirmed amount before we start shopping"
+      : "We share the required payment when we confirm your order";
+
   return (
     <>
       <div className="text-center mb-16">
@@ -68,27 +89,39 @@ export function HowItWorksContent({ headingLevel: Heading = "h2" }: HowItWorksCo
                 </div>
               </div>
 
-              <h3 className="font-bold text-lg mb-2 group-hover:text-primary transition-colors">{step.title}</h3>
-              <p className="text-sm text-muted-foreground max-w-[180px]">{step.description}</p>
+              <h3 className="font-bold text-lg mb-2 group-hover:text-primary transition-colors">{step.step === 3 && settings?.enabled === false ? "Pay Before Shopping" : step.title}</h3>
+              <p className="text-sm text-muted-foreground max-w-[180px]">{step.step === 3 ? advanceDescription : step.description}</p>
             </div>
           ))}
         </div>
       </div>
 
       <div className="max-w-3xl mx-auto mt-16">
-        <div className="rounded-2xl border bg-card p-6 shadow-sm">
+        <div className="rounded-2xl border bg-card p-6 shadow-sm" data-testid="advance-payment-explanation">
           <h3 className="font-bold text-lg mb-3 flex items-center gap-2">
             <CreditCard className="h-5 w-5 text-primary" /> Advance payment
           </h3>
-          <p className="text-sm text-muted-foreground mb-3">
-            Once we confirm your order, you pay a small advance based on the order value:
-          </p>
-          <ul className="text-sm space-y-1.5">
-            <li className="flex justify-between"><span>Rs. 3,500 – 10,000</span><span className="font-semibold">30%</span></li>
-            <li className="flex justify-between"><span>Rs. 10,001 – 20,000</span><span className="font-semibold">40%</span></li>
-            <li className="flex justify-between"><span>Rs. 20,001 – 50,000</span><span className="font-semibold">50%</span></li>
-            <li className="flex justify-between"><span>Above Rs. 50,000</span><span className="font-semibold">60%</span></li>
-          </ul>
+          {isLoading ? (
+            <p role="status" className="text-sm text-muted-foreground">Loading current advance payment settings…</p>
+          ) : isError ? (
+            <p role="alert" className="text-sm text-muted-foreground">Current advance payment settings are unavailable. We will confirm the required payment with your order.</p>
+          ) : settings?.enabled ? (
+            <>
+              <p className="text-sm text-muted-foreground mb-3">
+                Once we confirm your order, you pay an advance based on the manager-confirmed total, including items, service and delivery charges:
+              </p>
+              <ul className="text-sm space-y-1.5">
+                {tiers.map((tier) => (
+                  <li key={tier.min} className="flex justify-between gap-4">
+                    <span>{tier.max === null ? `Rs. ${tier.min.toLocaleString("en-PK")} and above` : `Rs. ${tier.min.toLocaleString("en-PK")} – ${tier.max.toLocaleString("en-PK")}`}</span>
+                    <span className="font-semibold">{tier.percent}%</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <p className="text-sm text-muted-foreground mb-3">Tier-based advance payment is currently off. Once we confirm your order, you pay the full confirmed amount before shopping.</p>
+          )}
           <p className="text-xs text-muted-foreground mt-3">
             After shopping, you pay the remaining balance of the actual bill before delivery. If you paid more, we refund the difference.
           </p>
