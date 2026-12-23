@@ -50,3 +50,17 @@ test("refused conversions are not dispatched or replayed by later acceptance", a
   await tracking.trackPageView("new-allowed-visit");
   expect(calls.filter(c => c[2] === "Lead")).toHaveLength(1);
 });
+
+test("campaign landing visits dispatch once and still honor withdrawal", async () => {
+  globalThis.location = new URL("https://tabedaar.com/?fbclid=test&utm_source=instagram&utm_medium=paid_social&_rdr");
+  globalThis.document.referrer = "https://l.instagram.com/?u=" + encodeURIComponent(globalThis.location.href) + "&e=AT_test";
+  const before = calls.filter(c => c[2] === "PageView").length;
+  await tracking.trackPageView("instagram-landing");
+  await tracking.trackPageView("instagram-landing");
+  expect(calls.filter(c => c[2] === "PageView")).toHaveLength(before + 1);
+  stored.set(CONSENT_KEY, JSON.stringify({ visitor: "test", advertising: false, timestamp: "2026-12-23", region: "PK", notice: NOTICE }));
+  await tracking.trackPageView("withdrawn-landing");
+  expect(calls.filter(c => c[2] === "PageView")).toHaveLength(before + 1);
+  expect(calls.at(-1)).toEqual(["consent", "revoke"]);
+  stored.delete(CONSENT_KEY);
+});

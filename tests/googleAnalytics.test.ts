@@ -75,3 +75,13 @@ test("withdrawing permission denies Google storage without loading the container
   expect(commands().at(-1)).toEqual(["consent", "update", { ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied", analytics_storage: "denied" }]);
   stored.delete(CONSENT_KEY);
 });
+
+test("campaign redirect links use the same safe permission gate for Google", async () => {
+  globalThis.location = new URL("https://tabedaar.com/?utm_source=facebook&utm_medium=paid_social&fbclid=test");
+  globalThis.document.referrer = "https://l.facebook.com/l.php?u=" + encodeURIComponent(globalThis.location.href) + "&h=AT_test";
+  expect(await tracking.syncGoogleAnalyticsPermission()).toBe(true);
+  expect(injected).toHaveLength(1);
+  globalThis.location = new URL("https://tabedaar.com/?utm_source=facebook&email=test");
+  expect(await tracking.syncGoogleAnalyticsPermission()).toBe(false);
+  expect(commands().at(-1)?.[2]).toEqual({ ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied", analytics_storage: "denied" });
+});
