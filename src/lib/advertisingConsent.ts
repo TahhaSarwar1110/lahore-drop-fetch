@@ -1,3 +1,5 @@
+import { fetchWithTimeout } from "./fetchWithTimeout";
+
 export const CONSENT_KEY = "tabedaar-advertising-consent-v1";
 export const CONSENT_EVENT = "tabedaar-advertising-consent-change";
 export const NOTICE = {
@@ -48,7 +50,7 @@ let regionPromise: Promise<string | null> | undefined;
 let cachedRegion: string | null = null;
 export function getResolvedRegion() { return cachedRegion; }
 export function resolveRegion() {
-  regionPromise ??= fetch("/cdn-cgi/trace", { signal: AbortSignal.timeout(2000), cache: "no-store" })
+  regionPromise ??= fetchWithTimeout("/cdn-cgi/trace", { cache: "no-store" }, 2000)
     .then(async response => response.ok ? parseTrace(await response.text(), location.host) : null).catch(() => null)
     .then(region => { cachedRegion = region; return region; });
   return regionPromise;
