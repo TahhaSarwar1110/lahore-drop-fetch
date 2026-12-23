@@ -253,6 +253,13 @@
       "when": 1797950412584,
       "tag": "0035_public_advance_payment_rates",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798061178878,
+      "tag": "0036_site_insights",
+      "breakpoints": true
     }
   ]
 }

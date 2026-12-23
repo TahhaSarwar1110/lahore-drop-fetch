@@ -12,6 +12,7 @@ import Home from "./pages/Home";
 import { PushOptInBanner } from "./components/notifications/PushOptInBanner";
 import { WhatsAppSupportShortcut } from "./components/WhatsAppSupportButton";
 import { Seo } from "./components/Seo";
+import { SiteInsights } from "./components/SiteInsights";
 
 const HowItWorks = lazy(() => import("./pages/HowItWorks"));
 const PakistaniShoppingGuide = lazy(() => import("./pages/PakistaniShoppingGuide"));
@@ -59,6 +60,7 @@ const App = () => (
         <ScreenLoader />
         <RecoveryRedirect />
         <Seo />
+        <SiteInsights />
         <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-background" role="status" aria-label="Loading page"><Loader2 className="h-7 w-7 animate-spin text-primary" /></div>}>
         <Routes>
           <Route path="/" element={<Home />} />

@@ -1221,6 +1221,64 @@ export type Database = {
           },
         ]
       }
+      site_events: {
+        Row: {
+          campaign: string | null
+          content: string | null
+          country: string | null
+          created_at: string
+          detail: string | null
+          device: string
+          event_type: string
+          id: number
+          is_ad: boolean
+          path: string
+          placement: string | null
+          platform: string
+          referrer_host: string | null
+          source: string
+          value_ms: number | null
+          visit_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          campaign?: string | null
+          content?: string | null
+          country?: string | null
+          created_at?: string
+          detail?: string | null
+          device?: string
+          event_type: string
+          id?: never
+          is_ad?: boolean
+          path: string
+          placement?: string | null
+          platform?: string
+          referrer_host?: string | null
+          source?: string
+          value_ms?: number | null
+          visit_id: string
+        }
+        Update: {
+          campaign?: string | null
+          content?: string | null
+          country?: string | null
+          created_at?: string
+          detail?: string | null
+          device?: string
+          event_type?: string
+          id?: never
+          is_ad?: boolean
+          path?: string
+          placement?: string | null
+          platform?: string
+          referrer_host?: string | null
+          source?: string
+          value_ms?: number | null
+          visit_id?: string
+        }
+        Relationships: []
+      }
       site_settings: {
         Row: {
           key: string
@@ -1595,6 +1653,10 @@ export type Database = {
           rider_id: string
         }[]
       }
+      get_site_insights: {
+        Args: { p_from: string; p_to: string }
+        Returns: Json
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -1721,6 +1783,25 @@ export type Database = {
           p_order: string
           p_params: Json
           p_template: string
+        }
+        Returns: undefined
+      }
+      record_site_event: {
+        Args: {
+          p_campaign?: string
+          p_content?: string
+          p_country?: string
+          p_detail?: string
+          p_device?: string
+          p_event_type: string
+          p_is_ad?: boolean
+          p_path: string
+          p_placement?: string
+          p_platform?: string
+          p_referrer_host?: string
+          p_source?: string
+          p_value_ms?: number
+          p_visit_id: string
         }
         Returns: undefined
       }

@@ -33,6 +33,7 @@ import { triggerNotification } from "@/utils/notify";
 import { getItemTotalPrice } from "@/utils/orderPricing";
 import { PLACE_ORDER_STEPS, resolveStep, type PlaceOrderStep } from "@/utils/placeOrderSteps";
 import { trackPlacedOrder } from "@/lib/metaPixel";
+import { recordInsight } from "@/lib/siteInsights";
 import { WHATSAPP_TEMPLATES } from "@/utils/whatsappTemplates";
 import {
   Select,
@@ -296,6 +297,7 @@ const PlaceOrder = () => {
       if (!orderData) throw new Error("The server did not return the saved order. Please try again.");
       saved = true;
       void trackPlacedOrder(orderData.id).catch(() => console.warn("Order advertising measurement unavailable"));
+      recordInsight("order_placed");
 
       const shortId = orderData.id.slice(0, 8);
       // Notifications must never turn a saved order into an error.

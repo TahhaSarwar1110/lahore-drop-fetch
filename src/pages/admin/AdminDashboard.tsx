@@ -11,13 +11,14 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { Search, Package, Users, MapPin, MessageCircle, Tags, Globe } from "lucide-react";
+import { Search, Package, Users, MapPin, MessageCircle, Tags, Globe, BarChart3 } from "lucide-react";
 import { InboxPanel } from "@/pages/manager/WhatsAppInbox";
 import { BankDetailsManagement } from "@/components/admin/BankDetailsManagement";
 import { OperationalSettings } from "@/components/admin/OperationalSettings";
 import { PricingManagementPanel } from "@/components/pricing/PricingManagementPanel";
 import { SeoSettingsPanel } from "@/components/admin/SeoSettingsPanel";
 import { ContactMessages } from "@/components/admin/ContactMessages";
+import { InsightsPanel } from "@/components/admin/InsightsPanel";
 
 interface Order {
   id: string;
@@ -149,6 +150,10 @@ const AdminDashboard = () => {
                 <Globe className="h-4 w-4" />
                 SEO
               </TabsTrigger>
+              <TabsTrigger value="insights" className="gap-2 whitespace-nowrap">
+                <BarChart3 className="h-4 w-4" />
+                Insights
+              </TabsTrigger>
               <TabsTrigger value="contact-messages" className="whitespace-nowrap">Contact Messages</TabsTrigger>
               <TabsTrigger value="whatsapp" className="gap-2 whitespace-nowrap">
                 <MessageCircle className="h-4 w-4" />
@@ -220,6 +225,10 @@ const AdminDashboard = () => {
 
           <TabsContent value="seo">
             <SeoSettingsPanel />
+          </TabsContent>
+
+          <TabsContent value="insights">
+            <InsightsPanel />
           </TabsContent>
 
           <TabsContent value="contact-messages">

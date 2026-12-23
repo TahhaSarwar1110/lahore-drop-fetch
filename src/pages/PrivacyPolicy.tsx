@@ -29,6 +29,7 @@ const sections = [
       "Delivery information: proof-of-delivery photos and, when you track a delivery, the rider's shared location.",
       "Device and notification data: your device's push-notification token so we can send you order updates (only if you allow notifications).",
       "Communications: messages you send us through the contact form, WhatsApp, or email.",
+      "Anonymous usage statistics: on our website and mobile apps we count page visits, the website or advertisement that referred you (including campaign names in the link), device type, country, page loading time, technical errors, taps on our WhatsApp link, sign-ups, order submissions and app openings. These counts use a random ID that exists only while the page or app is open and are not linked to your account, name, phone number, email address or IP address. The website stores nothing on your device for this; the mobile app stores a marker that it has been opened before. We use these counts only to understand and improve our service and advertising.",
     ],
   },
   {

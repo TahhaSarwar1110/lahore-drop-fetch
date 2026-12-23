@@ -1,3 +1,4 @@
+import { recordInsight } from "@/lib/siteInsights";
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -148,6 +149,7 @@ const Signup = () => {
           });
         }
       } else if (data.session) {
+        recordInsight("signup");
         // The signup trigger assigns the default customer role server-side.
         toast({
           title: "Success!",
@@ -155,6 +157,7 @@ const Signup = () => {
         });
         setTimeout(() => navigate("/place-order"), 1500);
       } else if (data.user) {
+        recordInsight("signup");
         toast({ title: "Check your email", description: "Confirm your email address using the link we sent, then log in." });
         navigate("/login");
       }
