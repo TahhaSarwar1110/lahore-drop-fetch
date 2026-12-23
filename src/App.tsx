@@ -1,3 +1,5 @@
+import { lazy, Suspense } from "react";
+import { Loader2 } from "lucide-react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -7,43 +9,44 @@ import { AdvertisingPrivacy } from "@/components/AdvertisingPrivacy";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Home from "./pages/Home";
-import HowItWorks from "./pages/HowItWorks";
-import PakistaniShoppingGuide from "./pages/PakistaniShoppingGuide";
-import Signup from "./pages/Signup";
-import Login from "./pages/Login";
-import ResetPassword from "./pages/ResetPassword";
-import PlaceOrder from "./pages/PlaceOrder";
-import OrderHistory from "./pages/OrderHistory";
-import OrderDetails from "./pages/OrderDetails";
-import TrackOrder from "./pages/TrackOrder";
-import Contact from "./pages/Contact";
-import PrivacyPolicy from "./pages/PrivacyPolicy";
-import TermsOfService from "./pages/TermsOfService";
-import DataDeletion from "./pages/DataDeletion";
-import AdminDashboard from "./pages/admin/AdminDashboard";
-import AdminOrderDetails from "./pages/admin/AdminOrderDetails";
-import BusinessOverview from "./pages/admin/reports/BusinessOverview";
-import OrdersReport from "./pages/admin/reports/OrdersReport";
-import SalesReport from "./pages/admin/reports/SalesReport";
-import PendingSettlements from "./pages/admin/reports/PendingSettlements";
-import RiderPerformance from "./pages/admin/reports/RiderPerformance";
-import ManagerPerformance from "./pages/admin/reports/ManagerPerformance";
-import CustomerInsights from "./pages/admin/reports/CustomerInsights";
-import ExportFilters from "./pages/admin/reports/ExportFilters";
-import RiderDashboard from "./pages/rider/RiderDashboard";
-import RiderOrderDetails from "./pages/rider/RiderOrderDetails";
-import ManagerDashboard from "./pages/manager/ManagerDashboard";
-import ManagerOrderDetails from "./pages/manager/ManagerOrderDetails";
-import { PricingManagement } from "./pages/manager/PricingManagement";
-import WhatsAppInbox from "./pages/manager/WhatsAppInbox";
-import AssignRider from "./pages/manager/AssignRider";
-import Notifications from "./pages/Notifications";
-import NotificationSettings from "./pages/NotificationSettings";
 import { PushOptInBanner } from "./components/notifications/PushOptInBanner";
 import { WhatsAppSupportShortcut } from "./components/WhatsAppSupportButton";
-import Profile from "./pages/Profile";
-import NotFound from "./pages/NotFound";
 import { Seo } from "./components/Seo";
+
+const HowItWorks = lazy(() => import("./pages/HowItWorks"));
+const PakistaniShoppingGuide = lazy(() => import("./pages/PakistaniShoppingGuide"));
+const Signup = lazy(() => import("./pages/Signup"));
+const Login = lazy(() => import("./pages/Login"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword"));
+const PlaceOrder = lazy(() => import("./pages/PlaceOrder"));
+const OrderHistory = lazy(() => import("./pages/OrderHistory"));
+const OrderDetails = lazy(() => import("./pages/OrderDetails"));
+const TrackOrder = lazy(() => import("./pages/TrackOrder"));
+const Contact = lazy(() => import("./pages/Contact"));
+const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
+const TermsOfService = lazy(() => import("./pages/TermsOfService"));
+const DataDeletion = lazy(() => import("./pages/DataDeletion"));
+const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
+const AdminOrderDetails = lazy(() => import("./pages/admin/AdminOrderDetails"));
+const BusinessOverview = lazy(() => import("./pages/admin/reports/BusinessOverview"));
+const OrdersReport = lazy(() => import("./pages/admin/reports/OrdersReport"));
+const SalesReport = lazy(() => import("./pages/admin/reports/SalesReport"));
+const PendingSettlements = lazy(() => import("./pages/admin/reports/PendingSettlements"));
+const RiderPerformance = lazy(() => import("./pages/admin/reports/RiderPerformance"));
+const ManagerPerformance = lazy(() => import("./pages/admin/reports/ManagerPerformance"));
+const CustomerInsights = lazy(() => import("./pages/admin/reports/CustomerInsights"));
+const ExportFilters = lazy(() => import("./pages/admin/reports/ExportFilters"));
+const RiderDashboard = lazy(() => import("./pages/rider/RiderDashboard"));
+const RiderOrderDetails = lazy(() => import("./pages/rider/RiderOrderDetails"));
+const ManagerDashboard = lazy(() => import("./pages/manager/ManagerDashboard"));
+const ManagerOrderDetails = lazy(() => import("./pages/manager/ManagerOrderDetails"));
+const PricingManagement = lazy(() => import("./pages/manager/PricingManagement").then(module => ({ default: module.PricingManagement })));
+const WhatsAppInbox = lazy(() => import("./pages/manager/WhatsAppInbox"));
+const AssignRider = lazy(() => import("./pages/manager/AssignRider"));
+const Notifications = lazy(() => import("./pages/Notifications"));
+const NotificationSettings = lazy(() => import("./pages/NotificationSettings"));
+const Profile = lazy(() => import("./pages/Profile"));
+const NotFound = lazy(() => import("./pages/NotFound"));
 
 const queryClient = new QueryClient();
 
@@ -56,6 +59,7 @@ const App = () => (
         <ScreenLoader />
         <RecoveryRedirect />
         <Seo />
+        <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-background" role="status" aria-label="Loading page"><Loader2 className="h-7 w-7 animate-spin text-primary" /></div>}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/how-it-works" element={<HowItWorks />} />
@@ -95,6 +99,7 @@ const App = () => (
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
+        </Suspense>
         <WhatsAppSupportShortcut />
         <PushOptInBanner />
         <AdvertisingPrivacy />

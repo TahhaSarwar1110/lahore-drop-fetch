@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -30,7 +31,7 @@ import { AIBotButton } from "@/components/AIBotButton";
 import { PricingBundles } from "@/components/PricingBundles";
 import { useAuth } from "@/hooks/useAuth";
 import { TestimonialSlider } from "@/components/TestimonialSlider";
-import { AnimatedText, AnimatedFadeIn } from "@/components/AnimatedText";
+import { AnimatedFadeIn } from "@/components/AnimatedText";
 import { ShoppingCoverageSection } from "@/components/ShoppingCoverage";
 import fashionImg from "@/assets/reference-fashion.jpg";
 import foodImg from "@/assets/reference-food.jpg";
@@ -38,8 +39,9 @@ import groceriesImg from "@/assets/reference-grocery.jpg";
 import giftsImg from "@/assets/reference-gift.jpg";
 import othersImg from "@/assets/reference-others.jpg";
 import heroBg from "@/assets/tabedar-hero-bg.jpg";
-import { CustomerHome } from "@/components/customer/CustomerHome";
 import { HowItWorksContent } from "@/components/HowItWorksContent";
+
+const CustomerHome = lazy(() => import("@/components/customer/CustomerHome").then(module => ({ default: module.CustomerHome })));
 
 const Home = () => {
   const { isAuthenticated, isRider, user, userRoles, isRolesResolved } = useAuth();
@@ -125,7 +127,7 @@ const Home = () => {
   }
 
   if (user && userRoles.includes("customer") && !userRoles.some(role => ["admin", "manager", "rider"].includes(role))) {
-    return <CustomerHome userId={user.id} />;
+    return <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-background" role="status" aria-label="Loading orders"><Loader2 className="h-7 w-7 animate-spin text-primary" /></div>}><CustomerHome userId={user.id} /></Suspense>;
   }
 
   return (
@@ -134,9 +136,14 @@ const Home = () => {
         {/* Hero Section with Header */}
         <section className="relative overflow-hidden min-h-screen flex flex-col">
           {/* Hero background image - spans header and hero */}
-          <div 
-            className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-            style={{ backgroundImage: `url(${heroBg})` }}
+          <img
+            src={heroBg}
+            alt=""
+            aria-hidden="true"
+            fetchPriority="high"
+            loading="eager"
+            decoding="async"
+            className="absolute inset-0 w-full h-full object-cover object-center"
           />
           {/* Vibrant gradient overlay for readability and appeal */}
           <div className="absolute inset-0 bg-gradient-to-br from-primary/85 via-primary/75 to-secondary/60" />
@@ -159,28 +166,19 @@ const Home = () => {
               <div className="space-y-8 text-center lg:text-left">
                 <div className="space-y-6">
                   <h1 className="text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-bold tracking-tight leading-[1.1] text-white">
-                    <AnimatedText
-                      text="We Shop Anything from Pakistan —"
-                      delay={0.2}
-                      staggerDelay={0.06}
-                    />
+                    <span>We Shop Anything from Pakistan —</span>
                     <br className="hidden sm:block" />
-                    <AnimatedText
-                      text="Delivered Straight to Your Loved Ones"
-                      className="text-secondary"
-                      delay={0.6}
-                      staggerDelay={0.07}
-                    />
+                    <span className="text-secondary">Delivered Straight to Your Loved Ones</span>
                   </h1>
-                  <AnimatedFadeIn delay={1.2}>
+                  <div>
                     <p className="text-lg sm:text-xl text-white/90 max-w-xl mx-auto lg:mx-0">
                       From fashion and gifts to food and groceries — we handle the shopping, verification, and delivery for you.
                       <span className="block mt-2 font-semibold">Same-day delivery in Lahore.</span>
                     </p>
-                  </AnimatedFadeIn>
+                  </div>
                 </div>
 
-                <AnimatedFadeIn delay={1.4}>
+                <div>
                   <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
                     {!isRider && (
                       <Link to={isAuthenticated ? "/place-order" : "/signup"}>
@@ -203,10 +201,10 @@ const Home = () => {
                       <ChevronDown className="ml-2 h-5 w-5" />
                     </Button>
                   </div>
-                </AnimatedFadeIn>
+                </div>
 
                 {/* Trust badges */}
-                <AnimatedFadeIn delay={1.6}>
+                <div>
                   <div className="flex flex-wrap gap-4 justify-center lg:justify-start pb-8 md:pb-12">
                     <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium bg-white/15 text-white backdrop-blur-sm transition-all duration-300 hover:bg-white/25 hover:scale-105">
                       <CheckCircle className="h-4 w-4" />
@@ -217,7 +215,7 @@ const Home = () => {
                       <span>Same-day Delivery</span>
                     </div>
                   </div>
-                </AnimatedFadeIn>
+                </div>
               </div>
 
             </div>
