@@ -247,6 +247,11 @@ const Home = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-5 max-w-md sm:max-w-none mx-auto">
               {serviceItems.map((item, index) => (
                 <article key={item.title} className="group shopping-photo-card">
+                  <Link
+                    to={isAuthenticated ? "/place-order" : "/signup"}
+                    aria-label={`Shop ${item.title}`}
+                    className="shopping-mobile-action absolute inset-0 z-20 sm:hidden"
+                  />
                     <img
                       src={item.image}
                       alt={item.title}
@@ -256,11 +261,14 @@ const Home = () => {
                       className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 motion-safe:group-hover:scale-105"
                     />
                   <div className="shopping-photo-shade absolute inset-0" />
-                  <div className="relative z-10 flex flex-col justify-end h-full p-5 text-primary-foreground">
+                  <div className="shopping-photo-content relative z-10 flex flex-col justify-end h-full p-5 text-primary-foreground">
                     <item.icon className="h-9 w-9 mb-2 shrink-0" strokeWidth={1.8} />
                     <h3 className="font-bold text-xl leading-tight mb-2 text-primary-foreground">{item.title}</h3>
-                    <p className="text-base leading-snug min-h-[66px] text-primary-foreground/90">{item.subtitle}</p>
-                    <Button variant="ghost" onClick={handleCategoryClick} aria-label={`Shop ${item.title}`} className="shopping-photo-link mt-3 w-full h-11 p-0 justify-between text-primary-foreground hover:text-primary-foreground hover:bg-transparent">
+                    <p className="hidden sm:block text-base leading-snug min-h-[66px] text-primary-foreground/90">{item.subtitle}</p>
+                    <span aria-hidden="true" className="shopping-mobile-arrow sm:hidden rounded-full bg-secondary text-secondary-foreground flex items-center justify-center">
+                      <ArrowRight className="h-4 w-4" />
+                    </span>
+                    <Button variant="ghost" onClick={handleCategoryClick} aria-label={`Shop ${item.title}`} className="shopping-photo-link hidden sm:flex mt-3 w-full h-11 p-0 justify-between text-primary-foreground hover:text-primary-foreground hover:bg-transparent">
                       <span className="flex items-center gap-3 text-sm font-semibold">Shop Now <ArrowRight className="h-5 w-5" /></span>
                       <div className="h-11 w-11 rounded-full bg-secondary text-secondary-foreground flex items-center justify-center shrink-0">
                         <ArrowRight className="h-6 w-6" />
