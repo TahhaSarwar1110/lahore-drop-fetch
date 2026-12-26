@@ -67,7 +67,7 @@ export function HowItWorksContent({ headingLevel: Heading = "h2" }: HowItWorksCo
 
   return (
     <>
-      <div className="text-center mb-16">
+      <div className="how-it-works-heading text-center mb-16">
         <Heading className="text-3xl sm:text-4xl lg:text-5xl font-bold mb-4">How It Works</Heading>
         <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
           Simple, transparent, and hassle-free shopping experience
@@ -77,10 +77,10 @@ export function HowItWorksContent({ headingLevel: Heading = "h2" }: HowItWorksCo
       <div className="relative max-w-6xl mx-auto">
         <div className="hidden lg:block absolute top-12 left-[12%] right-[12%] h-0.5 bg-gradient-to-r from-primary/20 via-primary to-primary/20" />
 
-        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-8 lg:gap-6">
+        <div className="how-it-works-steps grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-8 lg:gap-6">
           {steps.map((step) => (
-            <div key={step.step} className="relative flex flex-col items-center text-center group">
-              <div className="relative mb-6">
+            <div key={step.step} className="how-it-works-step relative flex flex-col items-center text-center group">
+              <div className="how-it-works-step-icon relative mb-6">
                 <div className="step-icon group-hover:scale-110 transition-transform duration-300">
                   <step.icon className="h-7 w-7" />
                 </div>
@@ -96,7 +96,7 @@ export function HowItWorksContent({ headingLevel: Heading = "h2" }: HowItWorksCo
         </div>
       </div>
 
-      <div className="max-w-3xl mx-auto mt-16">
+      <div className="how-it-works-advance max-w-3xl mx-auto mt-16">
         <div className="rounded-2xl border bg-card p-6 shadow-sm" data-testid="advance-payment-explanation">
           <h3 className="font-bold text-lg mb-3 flex items-center gap-2">
             <CreditCard className="h-5 w-5 text-primary" /> Advance payment

@@ -5,24 +5,25 @@ export const SHOPPING_CITIES = ["Lahore"];
 const cityText = SHOPPING_CITIES.join(", ");
 
 export const ShoppingCoverageSection = () => (
-  <section className="py-16 lg:py-20 bg-background">
+  <section className="home-shopping-coverage py-16 lg:py-20 bg-background">
     <div className="container mx-auto px-4">
-      <div className="mx-auto max-w-5xl rounded-3xl bg-primary text-primary-foreground p-8 md:p-12 shadow-glow-primary">
-        <div className="flex flex-col md:flex-row md:items-center gap-8">
-          <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-secondary text-secondary-foreground shadow-glow-accent mx-auto md:mx-0">
+      <div className="coverage-card mx-auto max-w-5xl rounded-3xl bg-primary text-primary-foreground p-8 md:p-12 shadow-glow-primary">
+        <div className="coverage-intro flex flex-col md:flex-row md:items-center gap-8">
+          <div className="coverage-icon flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-secondary text-secondary-foreground shadow-glow-accent mx-auto md:mx-0">
             <Globe2 className="h-11 w-11" aria-hidden="true" />
           </div>
           <div className="text-center md:text-left">
             <h2 className="text-3xl md:text-4xl font-bold mb-4">From {cityText} to the World 🌍</h2>
-            <p className="text-primary-foreground/85 leading-relaxed mb-3">
+            <p className="coverage-mobile-summary hidden text-sm text-primary-foreground/85">We shop from {cityText} and deliver worldwide.</p>
+            <p className="coverage-long-copy text-primary-foreground/85 leading-relaxed mb-3">
               Currently, we shop from stores across {cityText}, Pakistan, on your behalf. Whether it's clothes, gifts, food, groceries, or anything else you need, Tabedaar makes shopping from Pakistan easy. We can deliver your purchases anywhere in the world!
             </p>
-            <p className="text-primary-foreground/70 text-sm">
+            <p className="coverage-long-copy text-primary-foreground/70 text-sm">
               We're starting with {cityText} and plan to expand our shopping services to more cities across Pakistan soon.
             </p>
           </div>
         </div>
-        <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="coverage-locations mt-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="flex items-center gap-3 rounded-2xl bg-primary-foreground/10 p-4">
             <ShoppingBag className="h-6 w-6 text-secondary shrink-0" aria-hidden="true" />
             <div>
@@ -38,6 +39,13 @@ export const ShoppingCoverageSection = () => (
             </div>
           </div>
         </div>
+        <details className="coverage-mobile-details hidden mt-4 text-sm">
+          <summary className="cursor-pointer font-semibold rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-secondary">More about our coverage</summary>
+          <div className="mt-3 space-y-3 text-primary-foreground/85 leading-relaxed">
+            <p>Currently, we shop from stores across {cityText}, Pakistan, on your behalf. Whether it's clothes, gifts, food, groceries, or anything else you need, Tabedaar makes shopping from Pakistan easy. We can deliver your purchases anywhere in the world!</p>
+            <p>We're starting with {cityText} and plan to expand our shopping services to more cities across Pakistan soon.</p>
+          </div>
+        </details>
       </div>
     </div>
   </section>

@@ -133,7 +133,7 @@ const Home = () => {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-background">
+    <div className="public-home min-h-screen flex flex-col bg-background">
       <main className="flex-1">
         {/* Hero Section with Header */}
         <section className="relative overflow-hidden min-h-screen flex flex-col">
@@ -325,7 +325,7 @@ const Home = () => {
         </section>
 
         {/* Service Pricing Section */}
-        <section className="py-12 lg:py-16 bg-muted/30">
+        <section className="home-service-pricing py-12 lg:py-16 bg-muted/30">
           <div className="container mx-auto px-4">
             <div className="text-center mb-16">
               <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold mb-4">Service Pricing</h2>
@@ -337,7 +337,7 @@ const Home = () => {
             <PricingBundles />
 
             {/* Trust microcopy */}
-            <div className="mt-12 flex flex-wrap justify-center gap-6 text-sm text-muted-foreground">
+            <div className="pricing-trust-microcopy mt-12 flex flex-wrap justify-center gap-6 text-sm text-muted-foreground">
               <div className="flex items-center gap-2">
                 <CheckCircle className="h-4 w-4 text-success" />
                 <span>No hidden charges</span>

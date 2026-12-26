@@ -277,6 +277,44 @@ All colors MUST be HSL.
   .shopping-trust-strip { background: hsl(var(--shopping-trust-background)); border-radius: 28px; }
   .shopping-photo-link:focus-visible { outline: 2px solid hsl(var(--secondary)); outline-offset: 4px; }
   @media (max-width: 639px) {
+    .public-home #how-it-works,
+    .public-home .home-service-pricing { padding-top: 28px; padding-bottom: 28px; }
+    .public-home .how-it-works-heading,
+    .public-home .home-service-pricing > div > div:first-child { margin-bottom: 24px; }
+    .public-home .how-it-works-heading h2,
+    .public-home .home-service-pricing h2 { font-size: 26px; line-height: 1.2; margin-bottom: 8px; }
+    .public-home .how-it-works-heading p,
+    .public-home .home-service-pricing > div > div:first-child p { font-size: 16px; }
+    .public-home .how-it-works-steps { gap: 20px; }
+    .public-home .how-it-works-step { display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 16px; row-gap: 4px; text-align: left; align-items: start; }
+    .public-home .how-it-works-step-icon { grid-row: 1 / 3; margin: 0; }
+    .public-home .how-it-works-step .step-icon { width: 44px; height: 44px; border-radius: 12px; }
+    .public-home .how-it-works-step .step-icon svg { width: 22px; height: 22px; }
+    .public-home .how-it-works-step-icon > div:last-child { width: 22px; height: 22px; font-size: 12px; right: -6px; top: -6px; }
+    .public-home .how-it-works-step h3 { font-size: 16px; line-height: 1.35; margin: 0; }
+    .public-home .how-it-works-step p { max-width: none; line-height: 1.5; }
+    .public-home .how-it-works-advance { margin-top: 24px; }
+    .public-home .how-it-works-advance > div { padding: 16px; }
+    .public-home .pricing-summary { margin-bottom: 16px; }
+    .public-home .pricing-mobile-list { display: block; }
+    .public-home .pricing-desktop-cards { display: none; }
+    .public-home .pricing-loading { gap: 12px; }
+    .public-home .pricing-loading > div { height: 56px; }
+    .public-home .pricing-trust-microcopy { margin-top: 20px; gap: 12px; font-size: 12px; }
+    .public-home .pricing-trust-microcopy > div:not(:first-child) { display: none; }
+    .public-home .home-service-pricing > div > div:last-child { margin-top: 20px; gap: 12px; font-size: 12px; }
+    .public-home .home-shopping-coverage { padding-top: 28px; padding-bottom: 28px; }
+    .public-home .coverage-card { padding: 20px; border-radius: 20px; }
+    .public-home .coverage-intro { gap: 12px; }
+    .public-home .coverage-icon { width: 44px; height: 44px; border-radius: 12px; }
+    .public-home .coverage-icon svg { width: 26px; height: 26px; }
+    .public-home .coverage-intro h2 { font-size: 24px; line-height: 1.25; margin-bottom: 8px; }
+    .public-home .coverage-mobile-summary,
+    .public-home .coverage-mobile-details { display: block; }
+    .public-home .coverage-long-copy { display: none; }
+    .public-home .coverage-locations { margin-top: 16px; gap: 10px; }
+    .public-home .coverage-locations > div { padding: 12px; border-radius: 12px; }
+    .public-home .coverage-locations .font-semibold { font-size: 14px; }
     .shopping-section.shopping-section { padding-top: 28px; padding-bottom: 28px; }
     .shopping-section > div > div:first-child { margin-bottom: 20px; }
     .shopping-section > div > div:first-child > div { gap: 20px; margin-bottom: 8px; }
