@@ -24,6 +24,8 @@ import {
   ShieldCheck,
   Heart,
   Headphones,
+  Smartphone,
+  Download,
 } from "lucide-react";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
@@ -200,6 +202,23 @@ const Home = () => {
                       How It Works
                       <ChevronDown className="ml-2 h-5 w-5" />
                     </Button>
+                  </div>
+                  <div className="mt-5 flex flex-col sm:flex-row items-center gap-3 rounded-2xl border border-primary-foreground/20 bg-primary/60 p-4 text-primary-foreground sm:text-left max-w-xl mx-auto lg:mx-0">
+                    <Smartphone className="h-7 w-7 shrink-0 text-secondary" aria-hidden="true" />
+                    <div className="flex-1 min-w-0">
+                      <p className="font-semibold">Tabedaar is on Android</p>
+                      <p className="text-sm text-primary-foreground/90">Download our app from Google Play.</p>
+                    </div>
+                    <a
+                      href="https://play.google.com/store/apps/details?id=com.tabedaar.app"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="Download our Android app on Google Play (opens in a new tab)"
+                      className="inline-flex min-h-11 w-full sm:w-auto shrink-0 items-center justify-center gap-2 rounded-xl bg-secondary px-4 py-3 text-sm font-semibold text-secondary-foreground transition-colors hover:bg-secondary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-primary"
+                    >
+                      <Download className="h-4 w-4" aria-hidden="true" />
+                      Download Android App
+                    </a>
                   </div>
                 </div>
 
