@@ -548,7 +548,7 @@ const PlaceOrder = () => {
     <div role="alert" className="p-3 rounded-xl border border-destructive/30 bg-destructive/5 text-sm text-destructive">{stepError}</div>
   );
 
-  const primaryButtonClass = "flex-1 mobile-button h-14 text-base bg-secondary text-secondary-foreground hover:bg-secondary/90 shadow-glow-accent";
+  const primaryButtonClass = "flex-1 min-w-0 mobile-button h-auto min-h-14 py-3 text-base bg-secondary text-secondary-foreground hover:bg-secondary/90 shadow-glow-accent";
 
   return (
     <div className="min-h-screen flex flex-col tap-highlight-none bg-background">
@@ -742,7 +742,7 @@ const PlaceOrder = () => {
                   <section className="px-4 lg:px-0 py-3 pb-6 safe-area-bottom space-y-2">
                     {stepErrorNotice}
                     <div className="flex gap-3">
-                      <Button variant="outline" onClick={() => goToStep(1)} className="mobile-button h-14 px-5" size="lg">
+                      <Button variant="outline" onClick={() => goToStep(1)} className="mobile-button w-auto flex-none h-14 px-5" size="lg">
                         <ArrowLeft className="h-5 w-5 mr-1" aria-hidden="true" /> Back
                       </Button>
                       <Button onClick={() => goToStep(3)} className={primaryButtonClass} size="lg">
@@ -897,7 +897,7 @@ const PlaceOrder = () => {
                         </p>
                       </div>
                       <div className="flex gap-3">
-                        <Button variant="outline" onClick={() => goToStep(2)} className="mobile-button h-14 px-5" size="lg" disabled={loading || orderPlaced}>
+                        <Button variant="outline" onClick={() => goToStep(2)} className="mobile-button w-auto flex-none h-14 px-5" size="lg" disabled={loading || orderPlaced}>
                           <ArrowLeft className="h-5 w-5 mr-1" aria-hidden="true" /> Back
                         </Button>
                         <Button

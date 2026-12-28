@@ -57,3 +57,4 @@
 - [x] Correct SEO headings; verify named buttons and existing homepage Organization/WebSite structured data.
 - [x] Add approved overseas shopping guide, site links, public SEO settings and crawler entries; browser and SEO tests passed.
 - [ ] Per-page metadata/social previews for crawlers that do not run JavaScript — existing browser tags are verified; full correction requires approval for server-rendered pages.
+- [x] Adjust the Place Order button row on phones: Back is compact and auto-width, the primary action takes the rest of the row and grows in height instead of spilling its label; measured at 390px and 320px.
