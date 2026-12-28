@@ -13,7 +13,6 @@ import { z } from "zod";
 import { normalizePhoneDigits, phoneToSyntheticEmail } from "@/utils/phoneAuth";
 import { createContactSignupSchema } from "@/utils/signupValidation";
 import { PasswordRules } from "@/components/PasswordRules";
-import { COMMON_PASSWORD_MESSAGE, isRejectedPasswordError } from "@/utils/passwordPolicy";
 import logo from "@/assets/tabedaar-logo.png";
 
 const countryCodes = [
@@ -132,13 +131,6 @@ const Signup = () => {
           toast({
             title: "Account exists",
             description: "This mobile number or email is already registered. Please login instead.",
-            variant: "destructive",
-          });
-        } else if (isRejectedPasswordError(error.message)) {
-          setPasswordRuleError(true);
-          toast({
-            title: "Choose a stronger password",
-            description: COMMON_PASSWORD_MESSAGE,
             variant: "destructive",
           });
         } else {

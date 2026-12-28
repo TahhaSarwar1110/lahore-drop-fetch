@@ -29,8 +29,5 @@ export const PasswordRules = ({ id, password, showErrors = false }: PasswordRule
         );
       })}
     </ul>
-    <p className="text-muted-foreground" data-testid="password-common-note">
-      Well-known passwords such as Test@123 or Pakistan@1 are not accepted, even if they follow these rules.
-    </p>
   </div>
 );

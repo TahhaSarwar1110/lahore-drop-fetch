@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { PasswordRules } from "@/components/PasswordRules";
-import { COMMON_PASSWORD_MESSAGE, PASSWORD_POLICY_MESSAGE, isPasswordValid, isRejectedPasswordError } from "@/utils/passwordPolicy";
+import { PASSWORD_POLICY_MESSAGE, isPasswordValid } from "@/utils/passwordPolicy";
 import logo from "@/assets/tabedaar-logo.png";
 
 const ResetPassword = () => {
@@ -57,7 +57,7 @@ const ResetPassword = () => {
     const { error } = await supabase.auth.updateUser({ password });
     setLoading(false);
     if (error) {
-      toast({ title: "Could not update password", description: isRejectedPasswordError(error.message) ? COMMON_PASSWORD_MESSAGE : error.message, variant: "destructive" });
+      toast({ title: "Could not update password", description: error.message, variant: "destructive" });
       return;
     }
     sessionStorage.removeItem("tabedaar_password_recovery");

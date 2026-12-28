@@ -4,7 +4,6 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/ui/password-input";
-import { COMMON_PASSWORD_MESSAGE, isRejectedPasswordError } from "@/utils/passwordPolicy";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
@@ -124,7 +123,6 @@ export const CreateUserDialog = ({ onUserCreated }: CreateUserDialogProps) => {
         // The function answers a refusal with its reason in the response body.
         const body = await (error as any).context?.json?.().catch(() => null);
         const reason = [body?.error, ...(Array.isArray(body?.details) ? body.details : [])].filter(Boolean).join(": ");
-        if (isRejectedPasswordError(reason) && !/8-128/.test(reason)) throw new Error(COMMON_PASSWORD_MESSAGE);
         throw new Error(reason || error.message);
       }
       if (data.error) throw new Error(data.error);
@@ -313,7 +311,7 @@ export const CreateUserDialog = ({ onUserCreated }: CreateUserDialogProps) => {
                 aria-describedby="admin-password-hint"
               />
               <p id="admin-password-hint" className="text-xs text-muted-foreground">
-                At least 8 characters. Well-known passwords such as Test@123 are not accepted.
+                At least 8 characters.
               </p>
             </div>
             <div className="space-y-2">

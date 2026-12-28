@@ -38,7 +38,6 @@ import { PasswordInput } from "@/components/ui/password-input";
 import { PasswordRules } from "@/components/PasswordRules";
 import { createContactSignupSchema } from "@/utils/signupValidation";
 import { normalizePhoneDigits, phoneToSyntheticEmail } from "@/utils/phoneAuth";
-import { COMMON_PASSWORD_MESSAGE, isRejectedPasswordError } from "@/utils/passwordPolicy";
 import { uploadOrderImage } from "@/utils/orderImageUpload";
 import { clearSavedDraft, draftBelongsTo, newDraftId, readSavedDraft, writeSavedDraft } from "@/utils/orderDraft";
 import { createDraftLogger, type DraftSnapshot } from "@/lib/orderDraftLog";
@@ -334,13 +333,8 @@ const PlaceOrder = () => {
     });
     if (error) {
       if (error.message.includes("already registered") || error.message.includes("Database error saving new user")) return alreadyRegistered();
-      draftLog.log("account_failed", isRejectedPasswordError(error.message) ? "Password rejected" : "Account could not be created");
-      if (isRejectedPasswordError(error.message)) {
-        setPasswordRuleError(true);
-        toast({ title: "Choose a stronger password", description: COMMON_PASSWORD_MESSAGE, variant: "destructive" });
-      } else {
-        toast({ title: "Could not create your account", description: error.message, variant: "destructive" });
-      }
+      draftLog.log("account_failed", "Account could not be created");
+      toast({ title: "Could not create your account", description: error.message, variant: "destructive" });
       return null;
     }
     recordInsight("signup");

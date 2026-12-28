@@ -122,9 +122,7 @@ const Profile = () => {
     const { error } = await supabase.auth.updateUser({ password: next });
     setSavingPassword(false);
     if (error) {
-      toast.error(error.message.includes("weak") || error.message.includes("pwned")
-        ? "This password is too common. Please choose a stronger one."
-        : "Could not update password. Please try again.");
+      toast.error(error.message || "Could not update password. Please try again.");
       return;
     }
     setCurrent(""); setNext(""); setConfirm("");
