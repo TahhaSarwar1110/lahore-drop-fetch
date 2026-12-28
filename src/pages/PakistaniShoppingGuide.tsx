@@ -45,10 +45,10 @@ const PakistaniShoppingGuide = () => (
             <h2 className="text-xl font-bold text-foreground mb-3">Need help with your shopping list?</h2>
             <p>Our operating hours are 9 AM–6 PM Pakistan Standard Time. You can submit an order anytime; requests outside these hours are processed the next working day. Contact support to clarify the items or overseas delivery before you order.</p>
             <div className="mt-5 flex flex-col sm:flex-row gap-3">
-              <Button asChild size="lg"><Link to="/signup">Start your shopping request <ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
+              <Button asChild size="lg"><Link to="/place-order">Start your shopping request <ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
               <Button asChild size="lg" variant="outline"><a href={buildWhatsAppUrl(BUSINESS_WHATSAPP_NUMBER)} target="_blank" rel="noopener noreferrer"><MessageCircle className="mr-2 h-4 w-4" /> Ask on WhatsApp</a></Button>
             </div>
-            <p className="mt-4 text-sm">Already have an account? <Link to="/place-order" className="text-primary underline underline-offset-4">Place your order</Link>.</p>
+            <p className="mt-4 text-sm">No account needed to start — you create one at the last step. Already have an account? <Link to="/login" className="text-primary underline underline-offset-4">Log in</Link>.</p>
           </section>
         </div>
       </article>

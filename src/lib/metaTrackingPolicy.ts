@@ -1,4 +1,4 @@
-const safePaths = new Set(["/", "/place-order", "/privacy", "/terms", "/contact"]);
+const safePaths = new Set(["/", "/start", "/place-order", "/privacy", "/terms", "/contact"]);
 const safeEntryPaths = new Set([...safePaths, "/login", "/signup"]);
 
 // Only campaign metadata, never arbitrary query strings or customer identifiers.

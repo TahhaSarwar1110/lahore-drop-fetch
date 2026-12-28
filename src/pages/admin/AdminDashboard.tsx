@@ -19,6 +19,7 @@ import { PricingManagementPanel } from "@/components/pricing/PricingManagementPa
 import { SeoSettingsPanel } from "@/components/admin/SeoSettingsPanel";
 import { ContactMessages } from "@/components/admin/ContactMessages";
 import { InsightsPanel } from "@/components/admin/InsightsPanel";
+import { UnfinishedOrders } from "@/components/admin/UnfinishedOrders";
 
 interface Order {
   id: string;
@@ -154,6 +155,7 @@ const AdminDashboard = () => {
                 <BarChart3 className="h-4 w-4" />
                 Insights
               </TabsTrigger>
+              <TabsTrigger value="unfinished-orders" className="whitespace-nowrap">Unfinished Orders</TabsTrigger>
               <TabsTrigger value="contact-messages" className="whitespace-nowrap">Contact Messages</TabsTrigger>
               <TabsTrigger value="whatsapp" className="gap-2 whitespace-nowrap">
                 <MessageCircle className="h-4 w-4" />
@@ -229,6 +231,10 @@ const AdminDashboard = () => {
 
           <TabsContent value="insights">
             <InsightsPanel />
+          </TabsContent>
+
+          <TabsContent value="unfinished-orders">
+            <UnfinishedOrders />
           </TabsContent>
 
           <TabsContent value="contact-messages">

@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { z } from "zod";
+import { customerLandingPath } from "@/utils/orderDraft";
 import logo from "@/assets/tabedaar-logo.png";
 
 const loginSchema = z.object({
@@ -43,10 +44,10 @@ const Login = () => {
           } else if (userRole === "rider") {
             navigate("/orders");
           } else {
-            navigate("/");
+            navigate(customerLandingPath());
           }
         } else {
-          navigate("/");
+          navigate(customerLandingPath());
         }
       }
     });
@@ -119,13 +120,13 @@ const Login = () => {
             } else if (userRole === "rider") {
               navigate("/orders");
             } else {
-              navigate("/");
+              navigate(customerLandingPath());
             }
           } else {
-            navigate("/");
+            navigate(customerLandingPath());
           }
         } catch {
-          navigate("/");
+          navigate(customerLandingPath());
         }
       }
     } catch (error) {

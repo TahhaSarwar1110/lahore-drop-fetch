@@ -54,11 +54,8 @@ const Home = () => {
   };
 
   const handleCategoryClick = () => {
-    if (isAuthenticated) {
-      navigate("/place-order");
-    } else {
-      navigate("/signup");
-    }
+    // Visitors start their order first and create their account at the last step.
+    navigate("/place-order");
   };
 
   const serviceItems = [
@@ -183,7 +180,7 @@ const Home = () => {
                 <div>
                   <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
                     {!isRider && (
-                      <Link to={isAuthenticated ? "/place-order" : "/signup"}>
+                      <Link to="/place-order">
                         <Button
                           size="lg"
                           className="w-full sm:w-auto text-lg px-8 h-14 rounded-2xl btn-cta"
@@ -267,7 +264,7 @@ const Home = () => {
               {serviceItems.map((item, index) => (
                 <article key={item.title} className="group shopping-photo-card">
                   <Link
-                    to={isAuthenticated ? "/place-order" : "/signup"}
+                    to="/place-order"
                     aria-label={`Shop ${item.title}`}
                     className="shopping-mobile-action absolute inset-0 z-20 sm:hidden"
                   />
@@ -412,7 +409,7 @@ const Home = () => {
               </p>
             </AnimatedFadeIn>
             <AnimatedFadeIn delay={0.3}>
-              <Link to={isAuthenticated ? "/place-order" : "/signup"}>
+              <Link to="/place-order">
                 <Button
                   size="lg"
                   className="text-lg px-10 h-14 rounded-2xl btn-cta animate-pulse-soft"

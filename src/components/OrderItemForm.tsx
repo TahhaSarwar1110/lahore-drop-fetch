@@ -12,6 +12,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { LocationPickerMap } from "@/components/map/LocationPickerMap";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Capacitor } from "@capacitor/core";
+import { uploadOrderImage } from "@/utils/orderImageUpload";
 import { Camera as CapCamera, CameraResultType, CameraSource } from "@capacitor/camera";
 
 export interface OrderItem {
@@ -22,6 +23,8 @@ export interface OrderItem {
   imageUrl?: string;
   pickupLat?: number;
   pickupLng?: number;
+  /** Set when a saved draft lost a photo that existed only in memory; cleared once the item is saved again. */
+  needsPhoto?: boolean;
 }
 
 interface OrderItemFormProps {
@@ -29,9 +32,11 @@ interface OrderItemFormProps {
   initialItem?: OrderItem | null;
   submitLabel?: string;
   onCancel?: () => void;
+  /** Place Order before sign-up: keep a chosen photo in memory and upload it once the account exists. */
+  allowDeferredPhoto?: boolean;
 }
 
-export const OrderItemForm = ({ onAddItem, initialItem, submitLabel, onCancel }: OrderItemFormProps) => {
+export const OrderItemForm = ({ onAddItem, initialItem, submitLabel, onCancel, allowDeferredPhoto = false }: OrderItemFormProps) => {
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
   const [picking, setPicking] = useState(false);
@@ -74,8 +79,10 @@ export const OrderItemForm = ({ onAddItem, initialItem, submitLabel, onCancel }:
       setItemType(initialItem.itemType);
       setFormData(initialItem.itemData || {});
       setExistingImageUrl(initialItem.imageUrl || "");
-      setImageFile(null);
-      setLocalPreviewUrl(null);
+      // A photo chosen before sign-up has not been uploaded yet: keep working with the file itself.
+      const pendingFile = !initialItem.imageUrl && initialItem.imageFile ? initialItem.imageFile : null;
+      setImageFile(pendingFile);
+      setLocalPreviewUrl(pendingFile ? URL.createObjectURL(pendingFile) : null);
       if (initialItem.pickupLat != null && initialItem.pickupLng != null) {
         setPickupLocation({ lat: initialItem.pickupLat, lng: initialItem.pickupLng });
       } else {
@@ -232,7 +239,7 @@ export const OrderItemForm = ({ onAddItem, initialItem, submitLabel, onCancel }:
     let imageUrl = existingImageUrl || "";
     if (imageFile) {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
+      if (!user && !allowDeferredPhoto) {
         toast({
           title: "Not signed in",
           description: "Please sign in again to attach images",
@@ -240,33 +247,20 @@ export const OrderItemForm = ({ onAddItem, initialItem, submitLabel, onCancel }:
         });
         return;
       }
-
-      const fileExt = imageFile.name.split(".").pop()?.toLowerCase() || "jpg";
-      // Storage policy requires the first folder to be the uploader's user id
-      const filePath = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${fileExt}`;
-
-      const { error: uploadError } = await supabase.storage
-        .from("order-images")
-        .upload(filePath, imageFile, {
-          contentType: imageFile.type || undefined,
-          upsert: false,
-        });
-
-      if (uploadError) {
-        console.error("Order image upload failed:", uploadError);
-        toast({
-          title: "Upload Failed",
-          description: uploadError.message || "Failed to upload image",
-          variant: "destructive",
-        });
-        return;
+      if (user) {
+        try {
+          imageUrl = await uploadOrderImage(user.id, imageFile);
+        } catch (uploadError) {
+          console.error("Order image upload failed:", uploadError);
+          toast({
+            title: "Upload Failed",
+            description: (uploadError instanceof Error && uploadError.message) || "Failed to upload image",
+            variant: "destructive",
+          });
+          return;
+        }
       }
-
-
-
-      imageUrl = filePath;
     }
-
 
     const item: OrderItem = {
       id: initialItem?.id || Math.random().toString(36).substr(2, 9),

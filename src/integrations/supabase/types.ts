@@ -424,6 +424,73 @@ export type Database = {
           },
         ]
       }
+      order_drafts: {
+        Row: {
+          address_entered: boolean
+          campaign: string | null
+          created_at: string
+          current_step: number
+          delivery_from_city: string | null
+          delivery_type: string | null
+          device: string
+          events: NonNullable<Json>
+          furthest_step: number
+          id: string
+          is_ad: boolean
+          item_count: number
+          items: NonNullable<Json>
+          order_id: string | null
+          platform: string
+          shopping_bill_pkr: number
+          source: string
+          updated_at: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          address_entered?: boolean
+          campaign?: string | null
+          created_at?: string
+          current_step?: number
+          delivery_from_city?: string | null
+          delivery_type?: string | null
+          device?: string
+          events?: NonNullable<Json>
+          furthest_step?: number
+          id: string
+          is_ad?: boolean
+          item_count?: number
+          items?: NonNullable<Json>
+          order_id?: string | null
+          platform?: string
+          shopping_bill_pkr?: number
+          source?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          address_entered?: boolean
+          campaign?: string | null
+          created_at?: string
+          current_step?: number
+          delivery_from_city?: string | null
+          delivery_type?: string | null
+          device?: string
+          events?: NonNullable<Json>
+          furthest_step?: number
+          id?: string
+          is_ad?: boolean
+          item_count?: number
+          items?: NonNullable<Json>
+          order_id?: string | null
+          platform?: string
+          shopping_bill_pkr?: number
+          source?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       order_expense_receipts: {
         Row: {
           created_at: string
@@ -1663,6 +1730,25 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      log_order_draft: {
+        Args: {
+          p_address_entered?: boolean
+          p_campaign?: string
+          p_delivery_from_city?: string
+          p_delivery_type?: string
+          p_device?: string
+          p_draft_id: string
+          p_events?: Json
+          p_is_ad?: boolean
+          p_items: Json
+          p_order_id?: string
+          p_platform?: string
+          p_shopping_bill_pkr: number
+          p_source?: string
+          p_step: number
+        }
+        Returns: undefined
       }
       manager_cancel_order: { Args: { p_order_id: string }; Returns: undefined }
       mark_ready_for_delivery: {

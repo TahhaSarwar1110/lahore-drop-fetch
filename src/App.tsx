@@ -16,6 +16,7 @@ import { SiteInsights } from "./components/SiteInsights";
 
 const HowItWorks = lazy(() => import("./pages/HowItWorks"));
 const PakistaniShoppingGuide = lazy(() => import("./pages/PakistaniShoppingGuide"));
+const StartOrder = lazy(() => import("./pages/StartOrder"));
 const Signup = lazy(() => import("./pages/Signup"));
 const Login = lazy(() => import("./pages/Login"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
@@ -66,6 +67,7 @@ const App = () => (
           <Route path="/" element={<Home />} />
           <Route path="/how-it-works" element={<HowItWorks />} />
           <Route path="/blog/pakistani-shopping-guide" element={<PakistaniShoppingGuide />} />
+          <Route path="/start" element={<StartOrder />} />
           <Route path="/signup" element={<Signup />} />
           <Route path="/login" element={<Login />} />
           <Route path="/reset-password" element={<ResetPassword />} />

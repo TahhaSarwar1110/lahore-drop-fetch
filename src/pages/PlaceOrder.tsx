@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { ShoppingCoverageBanner } from "@/components/ShoppingCoverage";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -27,7 +27,6 @@ import type { Json } from "@/integrations/supabase/types";
 import { useOperatingCities } from "@/hooks/useOperatingCities";
 import { isAvailableOriginCity } from "@/utils/operatingCities";
 import { LocationPickerMap } from "@/components/map/LocationPickerMap";
-import { useAuth } from "@/hooks/useAuth";
 import { sendWhatsAppNotification } from "@/utils/whatsappNotification";
 import { triggerNotification } from "@/utils/notify";
 import { getItemTotalPrice } from "@/utils/orderPricing";
@@ -35,6 +34,14 @@ import { PLACE_ORDER_STEPS, resolveStep, type PlaceOrderStep } from "@/utils/pla
 import { trackPlacedOrder } from "@/lib/metaPixel";
 import { recordInsight } from "@/lib/siteInsights";
 import { WHATSAPP_TEMPLATES } from "@/utils/whatsappTemplates";
+import { PasswordInput } from "@/components/ui/password-input";
+import { PasswordRules } from "@/components/PasswordRules";
+import { createContactSignupSchema } from "@/utils/signupValidation";
+import { normalizePhoneDigits, phoneToSyntheticEmail } from "@/utils/phoneAuth";
+import { COMMON_PASSWORD_MESSAGE, isRejectedPasswordError } from "@/utils/passwordPolicy";
+import { uploadOrderImage } from "@/utils/orderImageUpload";
+import { clearSavedDraft, draftBelongsTo, newDraftId, readSavedDraft, writeSavedDraft } from "@/utils/orderDraft";
+import { createDraftLogger, type DraftSnapshot } from "@/lib/orderDraftLog";
 import {
   Select,
   SelectContent,
@@ -123,7 +130,17 @@ const BillingDisclaimer = () => (
 );
 
 const PlaceOrder = () => {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  // Visitors start ordering without an account and create one at the last step.
+  const [authStatus, setAuthStatus] = useState<"checking" | "guest" | "customer">("checking");
+  const [userId, setUserId] = useState<string | null>(null);
+  const isGuest = authStatus === "guest";
+  const authKnown = authStatus !== "checking";
+  const [password, setPassword] = useState("");
+  const [passwordRuleError, setPasswordRuleError] = useState(false);
+  const [draftReady, setDraftReady] = useState(false);
+  const draftIdRef = useRef("");
+  const snapshotRef = useRef<DraftSnapshot | null>(null);
+  const draftLog = useRef(createDraftLogger(() => snapshotRef.current)).current;
   const [fullName, setFullName] = useState("");
   const [countryCode, setCountryCode] = useState("+92");
   const [phone, setPhone] = useState("");
@@ -143,20 +160,23 @@ const PlaceOrder = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const shoppingBillPkr = Math.round(orderItems.reduce((total, item) => total + getItemTotalPrice(item.itemData), 0));
-  const { pricing, isLoading: pricingLoading, isError: pricingError, refetch: refetchPricing } = useOrderPricing(orderItems.length, shoppingBillPkr, isAuthenticated);
+  const { pricing, isLoading: pricingLoading, isError: pricingError, refetch: refetchPricing } = useOrderPricing(orderItems.length, shoppingBillPkr, authKnown);
   const { canPlaceOrder, minimum, shortfall } = getOrderPricingState(pricing, shoppingBillPkr, pricingLoading, pricingError);
-  const { data: operatingCities = [], isLoading: citiesLoading, isError: citiesError, refetch: reloadCities } = useOperatingCities(false, isAuthenticated);
+  const { data: operatingCities = [], isLoading: citiesLoading, isError: citiesError, refetch: reloadCities } = useOperatingCities(false, authKnown);
 
   useEffect(() => {
+    // Wait for the city list: a city restored from a saved draft must not be cleared while it loads.
+    if (citiesLoading || citiesError) return;
     if (deliveryFromCity && !isAvailableOriginCity(deliveryFromCity, operatingCities)) setDeliveryFromCity("");
-  }, [deliveryFromCity, operatingCities]);
+  }, [deliveryFromCity, operatingCities, citiesLoading, citiesError]);
 
   useEffect(() => {
     const checkAuthAndRole = async () => {
       const { data: { session } } = await supabase.auth.getSession();
       
       if (!session) {
-        navigate("/login");
+        setUserId(null);
+        setAuthStatus("guest");
         return;
       }
       
@@ -179,7 +199,8 @@ const PlaceOrder = () => {
         return;
       }
       
-      setIsAuthenticated(true);
+      setUserId(session.user.id);
+      setAuthStatus("customer");
       
       // Load profile data
       const { data: profileData } = await supabase
@@ -200,12 +221,52 @@ const PlaceOrder = () => {
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!session) {
-        navigate("/login");
+        setUserId(null);
+        setAuthStatus("guest");
       }
     });
 
     return () => subscription.unsubscribe();
   }, [navigate, toast]);
+
+  // Continue an order started earlier on this device (for example before logging in).
+  useEffect(() => {
+    if (!authKnown || draftReady) return;
+    const saved = readSavedDraft();
+    if (saved && draftBelongsTo(saved, userId) && (saved.items.length > 0 || saved.deliveryAddress)) {
+      draftIdRef.current = saved.draftId;
+      setOrderItems(saved.items);
+      setDeliveryType(saved.deliveryType);
+      setDeliveryAddress(saved.deliveryAddress);
+      setDeliveryFromCity(saved.deliveryFromCity);
+      setDeliveryLocation(saved.deliveryLocation);
+      setStep(saved.items.length === 0 ? 1 : saved.step);
+    } else {
+      draftIdRef.current = newDraftId();
+    }
+    setDraftReady(true);
+    draftLog.log("opened");
+  }, [authKnown, draftReady, userId, draftLog]);
+
+  useEffect(() => {
+    if (!draftReady || orderPlaced) return;
+    if (orderItems.length === 0 && !deliveryAddress) { clearSavedDraft(); return; }
+    writeSavedDraft({ draftId: draftIdRef.current, userId, items: orderItems, step, deliveryType, deliveryAddress, deliveryFromCity, deliveryLocation });
+  }, [draftReady, orderPlaced, userId, orderItems, step, deliveryType, deliveryAddress, deliveryFromCity, deliveryLocation]);
+
+  // What the unfinished-order record sends: items and progress, never the address or contact details.
+  snapshotRef.current = draftReady ? {
+    draftId: draftIdRef.current, items: orderItems, shoppingBillPkr, step,
+    deliveryFromCity, deliveryType, addressEntered: deliveryAddress.trim().length >= 10,
+  } : null;
+
+  useEffect(() => {
+    const onHide = () => { if (document.visibilityState === "hidden") draftLog.flush(); };
+    const onLeave = () => draftLog.flush();
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("pagehide", onLeave);
+    return () => { document.removeEventListener("visibilitychange", onHide); window.removeEventListener("pagehide", onLeave); draftLog.flush(); };
+  }, [draftLog]);
 
   // A step's warning goes away as soon as the customer edits that step.
   useEffect(() => { setStepError(null); }, [deliveryFromCity, deliveryAddress]);
@@ -219,6 +280,7 @@ const PlaceOrder = () => {
   }, [deliveryType]);
 
   const handleAddItem = (item: OrderItem) => {
+    draftLog.log(orderItems.some((i) => i.id === item.id) ? "item_updated" : "item_added", item.itemType);
     setOrderItems((prev) => {
       const existingIdx = prev.findIndex((i) => i.id === item.id);
       if (existingIdx >= 0) {
@@ -235,6 +297,7 @@ const PlaceOrder = () => {
   };
 
   const handleRemoveItem = (id: string) => {
+    draftLog.log("item_removed", orderItems.find((item) => item.id === id)?.itemType);
     setOrderItems(orderItems.filter((item) => item.id !== id));
     if (editingItem?.id === id) setEditingItem(null);
   };
@@ -245,6 +308,52 @@ const PlaceOrder = () => {
     setTimeout(() => {
       document.getElementById("add-items-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
     }, 50);
+  };
+
+  /** Creates the visitor's account from the last step. Returns the new account ID, or null after telling them why not. */
+  const createAccount = async (): Promise<string | null> => {
+    const country = countryCodes.find((c) => c.code === countryCode);
+    const localPhone = phone.replace(/^0+/, "");
+    const fullPhoneNumber = `${countryCode}${localPhone}`;
+    const validated = createContactSignupSchema(country?.minLength ?? 8, country?.maxLength ?? 11, country?.country ?? "selected country")
+      .parse({ fullName, phone: localPhone, email: "", password });
+    const normalizedPhone = `+${normalizePhoneDigits(fullPhoneNumber)}`;
+    const alreadyRegistered = () => {
+      draftLog.log("account_failed", "Mobile number already registered");
+      toast({ title: "You already have an account", description: "This mobile number is already registered. Log in to finish your order — your items are saved.", variant: "destructive" });
+      return null;
+    };
+
+    const { data: availability } = await supabase.rpc("check_signup_contact", { p_phone: normalizedPhone, p_email: null });
+    if ((availability as { phone_taken?: boolean } | null)?.phone_taken) return alreadyRegistered();
+
+    const { data, error } = await supabase.auth.signUp({
+      email: phoneToSyntheticEmail(fullPhoneNumber),
+      password: validated.password,
+      options: { emailRedirectTo: `${window.location.origin}/`, data: { full_name: validated.fullName, phone: normalizedPhone } },
+    });
+    if (error) {
+      if (error.message.includes("already registered") || error.message.includes("Database error saving new user")) return alreadyRegistered();
+      draftLog.log("account_failed", isRejectedPasswordError(error.message) ? "Password rejected" : "Account could not be created");
+      if (isRejectedPasswordError(error.message)) {
+        setPasswordRuleError(true);
+        toast({ title: "Choose a stronger password", description: COMMON_PASSWORD_MESSAGE, variant: "destructive" });
+      } else {
+        toast({ title: "Could not create your account", description: error.message, variant: "destructive" });
+      }
+      return null;
+    }
+    recordInsight("signup");
+    draftLog.log("account_created");
+    if (!data.session) {
+      toast({ title: "Account created", description: "Please log in to finish your order — your items are saved." });
+      navigate("/login");
+      return null;
+    }
+    setUserId(data.session.user.id);
+    setAuthStatus("customer");
+    setPassword("");
+    return data.session.user.id;
   };
 
   const finishOrder = () => {
@@ -265,17 +374,36 @@ const PlaceOrder = () => {
 
     if (!canPlaceOrder) return;
 
+    const lostPhoto = orderItems.find((item) => item.itemType === "Cloth" && !item.imageUrl && !item.imageFile);
+    if (lostPhoto) {
+      toast({ title: "Photo needed", description: "Please add the photo again for your clothing item: press Edit items, then the pencil on that item.", variant: "destructive" });
+      return;
+    }
+
     submittingRef.current = true;
+    setPasswordRuleError(false);
     setLoading(true);
     let saved = false;
     try {
-      buildOrderSchema(countryCode).parse({ fullName, phone, deliveryAddress });
+      buildOrderSchema(countryCode).parse({ fullName, phone: isGuest ? phone.replace(/^0+/, "") : phone, deliveryAddress });
+      // Visitors create their account here, in the same press as placing the order.
+      const accountId = isGuest ? await createAccount() : userId;
+      if (!accountId) return;
       const latestCities = await reloadCities();
       if (latestCities.isError || !isAvailableOriginCity(deliveryFromCity, latestCities.data ?? [])) {
         toast({ title: "Select an operating city", description: "Please select an available Deliver From City before placing your order.", variant: "destructive" });
         return;
       }
-      const itemsToInsert = orderItems.map((item) => ({
+      // Photos chosen before the account existed are uploaded now, once, into the customer's own folder.
+      let readyItems = orderItems;
+      if (orderItems.some((item) => item.imageFile && !item.imageUrl)) {
+        readyItems = [];
+        for (const item of orderItems) {
+          readyItems.push(item.imageFile && !item.imageUrl ? { ...item, imageUrl: await uploadOrderImage(accountId, item.imageFile) } : item);
+        }
+        setOrderItems(readyItems);
+      }
+      const itemsToInsert = readyItems.map((item) => ({
         item_type: item.itemType,
         item_data: item.itemData,
         image_url: item.imageUrl || null,
@@ -298,6 +426,9 @@ const PlaceOrder = () => {
       saved = true;
       void trackPlacedOrder(orderData.id).catch(() => console.warn("Order advertising measurement unavailable"));
       recordInsight("order_placed");
+      draftLog.log("order_placed");
+      draftLog.flush(orderData.id);
+      clearSavedDraft();
 
       const shortId = orderData.id.slice(0, 8);
       // Notifications must never turn a saved order into an error.
@@ -327,6 +458,8 @@ const PlaceOrder = () => {
       setOrderPlaced(true);
     } catch (error) {
       if (error instanceof z.ZodError) {
+        if (error.errors[0].path[0] === "password") setPasswordRuleError(true);
+        draftLog.log("submit_failed", error.errors[0].message);
         toast({
           title: "Validation Error",
           description: error.errors[0].message,
@@ -338,6 +471,7 @@ const PlaceOrder = () => {
           : typeof error === "object" && error !== null && "message" in error && typeof error.message === "string"
             ? error.message
             : "Failed to place order. Please try again.";
+        draftLog.log("submit_failed", message);
         toast({
           title: "Unable to Place Order",
           description: message,
@@ -370,6 +504,8 @@ const PlaceOrder = () => {
   // would switch off order-placement measurement for this visit.
   const goToStep = (target: PlaceOrderStep) => {
     const resolved = resolveStep(target, stepState);
+    if (resolved.blocker) draftLog.log("step_blocked", resolved.blocker, resolved.step);
+    else if (resolved.step !== step) draftLog.log("step_changed", `Opened step ${resolved.step}`, resolved.step);
     setStepError(resolved.blocker);
     setEditingItem(null);
     setStep(resolved.step);
@@ -400,7 +536,8 @@ const PlaceOrder = () => {
               <span className="font-medium text-foreground/70">{key}:</span> {value}
             </p>
           ))}
-          {item.imageUrl && <p className="text-xs text-primary">📷 Image attached</p>}
+          {(item.imageUrl || item.imageFile) && <p className="text-xs text-primary">📷 Image attached</p>}
+          {item.needsPhoto && !item.imageUrl && !item.imageFile && <p className="text-xs text-destructive">Photo not saved — please edit this item and add it again.</p>}
         </div>
       </div>
     ));
@@ -466,6 +603,12 @@ const PlaceOrder = () => {
                     <span key={s.step} className={`h-1.5 flex-1 rounded-full ${s.step <= step ? "bg-secondary" : "bg-muted"}`} />
                   ))}
                 </div>
+                {isGuest && step !== 3 && (
+                  <p className="mt-3 text-xs text-muted-foreground">
+                    No account needed to start — you create one at the last step.{" "}
+                    <Link to="/login" onClick={() => draftLog.log("login_clicked")} className="font-semibold text-primary underline underline-offset-2">Already have an account? Log in</Link>
+                  </p>
+                )}
               </div>
 
               {/* ---------- Step 1: items ---------- */}
@@ -483,6 +626,7 @@ const PlaceOrder = () => {
                       <OrderItemForm
                         onAddItem={handleAddItem}
                         initialItem={editingItem}
+                        allowDeferredPhoto
                         onCancel={editingItem ? () => setEditingItem(null) : undefined}
                       />
                     </div>
@@ -615,10 +759,19 @@ const PlaceOrder = () => {
                 <>
                   <section className="px-4 lg:px-0 py-3">
                     <div className={`${cardClass} space-y-4`}>
-                      <h3 className="text-base font-semibold text-foreground">Your contact details</h3>
+                      <div>
+                        <h3 className="text-base font-semibold text-foreground">{isGuest ? "Last step: create your account" : "Your contact details"}</h3>
+                        {isGuest && (
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            We use it to confirm prices with you and so you can track your order.{" "}
+                            <Link to="/login" onClick={() => draftLog.log("login_clicked")} className="font-semibold text-primary underline underline-offset-2">Already have an account? Log in</Link>
+                            {" "}— your items stay saved.
+                          </p>
+                        )}
+                      </div>
 
                       <div className="space-y-1.5">
-                        <label className="mobile-label" htmlFor="full-name">Full Name</label>
+                        <label className="mobile-label" htmlFor="full-name">Full Name{isGuest && <span className="text-destructive"> *</span>}</label>
                         <Input
                           id="full-name"
                           className="mobile-input"
@@ -644,6 +797,22 @@ const PlaceOrder = () => {
                           />
                         </div>
                       </div>
+
+                      {isGuest && (
+                        <div className="space-y-1.5">
+                          <label className="mobile-label" htmlFor="account-password">Create a Password <span className="text-destructive">*</span></label>
+                          <PasswordInput
+                            id="account-password"
+                            className="mobile-input"
+                            placeholder="Create a password"
+                            autoComplete="new-password"
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            aria-describedby="account-password-hint"
+                          />
+                          <PasswordRules id="account-password-hint" password={password} showErrors={passwordRuleError} />
+                        </div>
+                      )}
                     </div>
                   </section>
 
@@ -717,9 +886,9 @@ const PlaceOrder = () => {
                   {/* Submit button section - with bottom safe area */}
                   <section className="px-4 lg:px-0 py-3 pb-6 safe-area-bottom">
                     <div className="space-y-2">
-                      {(!fullName || !phone) && (
+                      {(!fullName || !phone || (isGuest && !password)) && (
                         <div className="p-3 bg-muted border border-border rounded-xl">
-                          <p className="text-xs text-foreground">⚠️ Enter your name and phone number to place the order</p>
+                          <p className="text-xs text-foreground">⚠️ Enter your name{isGuest ? ", phone number and a password" : " and phone number"} to place the order</p>
                         </div>
                       )}
                       <div className="flex gap-2.5 p-3 rounded-xl border border-primary/15 bg-primary/5">
@@ -734,12 +903,12 @@ const PlaceOrder = () => {
                         </Button>
                         <Button
                           onClick={handleSubmitOrder}
-                          className={primaryButtonClass}
+                          className={`${primaryButtonClass} min-w-0 whitespace-normal leading-tight`}
                           size="lg"
                           disabled={loading || orderPlaced || citiesLoading || citiesError || !deliveryFromCity || !canPlaceOrder}
                           loading={loading}
                         >
-                          {loading ? "Placing Order..." : "Submit Order"}
+                          {loading ? "Placing Order..." : isGuest ? "Create Account & Place Order" : "Submit Order"}
                         </Button>
                       </div>
                     </div>

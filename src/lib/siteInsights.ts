@@ -15,6 +15,14 @@ function newId() {
   });
 }
 
+/** Where this visit came from, read once from the address the visitor first landed on. */
+export function getVisitAttribution(): Attribution {
+  attribution ??= Capacitor.isNativePlatform()
+    ? { source: "app", isAd: false, campaign: null, content: null, placement: null, referrerHost: null }
+    : readAttribution(new URL(window.location.href), document.referrer, navigator.userAgent);
+  return attribution;
+}
+
 /** Counts one anonymous event. Never throws and never blocks the screen. */
 export function recordInsight(type: InsightEvent, extra: { path?: string | null; valueMs?: number; detail?: string } = {}) {
   try {
