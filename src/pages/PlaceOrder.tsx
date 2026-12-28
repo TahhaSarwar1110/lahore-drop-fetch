@@ -582,7 +582,7 @@ const PlaceOrder = () => {
             </div>
 
             {/* Right - Form */}
-            <div className="lg:col-span-3 w-full">
+            <div className="lg:col-span-3 w-full min-w-0">
               {/* Mobile page title */}
               <div className="lg:hidden px-4 pt-4 pb-2">
                 <h1 className="text-xl font-bold text-foreground">Place Your Order</h1>
@@ -712,9 +712,9 @@ const PlaceOrder = () => {
                       {deliveryType === "within_city" && (
                         <Collapsible open={showDeliveryMap} onOpenChange={setShowDeliveryMap}>
                           <CollapsibleTrigger asChild>
-                            <Button variant="outline" className="w-full justify-between h-12 rounded-xl text-sm">
-                              <span className="flex items-center gap-2">
-                                <MapPin className="h-4 w-4" />
+                            <Button variant="outline" className="w-full justify-between h-auto min-h-12 py-2 rounded-xl text-sm whitespace-normal text-left">
+                              <span className="flex min-w-0 items-center gap-2">
+                                <MapPin className="h-4 w-4 shrink-0" />
                                 Select Location on Map (Optional)
                               </span>
                               {showDeliveryMap ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
