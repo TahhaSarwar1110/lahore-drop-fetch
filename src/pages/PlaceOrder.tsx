@@ -627,6 +627,11 @@ const PlaceOrder = () => {
                         onAddItem={handleAddItem}
                         initialItem={editingItem}
                         allowDeferredPhoto
+                        onPhotoChange={(itemId, file) => {
+                          setOrderItems(items => items.map(item => item.id === itemId
+                            ? { ...item, imageFile: file || undefined, imageUrl: "", needsPhoto: file ? undefined : true }
+                            : item));
+                        }}
                         onCancel={editingItem ? () => setEditingItem(null) : undefined}
                       />
                     </div>

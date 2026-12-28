@@ -3,6 +3,9 @@ import type { OrderItem } from "@/components/OrderItemForm";
 /** Unfinished Place Order work kept on the customer's own device so a login or reload does not lose it. */
 export const ORDER_DRAFT_KEY = "tabedaar-order-draft";
 const DRAFT_LIFETIME_MS = 24 * 60 * 60 * 1000;
+// Files cannot be JSON-serialized. Keep the current draft's files across SPA login navigation,
+// without putting photos in browser storage or exposing them to the activity logger.
+let pendingPhotos: { draftId: string; files: Map<string, File> } | null = null;
 
 export type DraftDeliveryType = "within_city" | "out_of_city" | "out_of_country";
 const DELIVERY_TYPES: DraftDeliveryType[] = ["within_city", "out_of_city", "out_of_country"];
@@ -80,12 +83,23 @@ export function parseDraft(raw: string | null, now = Date.now()): SavedOrderDraf
 export const draftBelongsTo = (draft: SavedOrderDraft, userId: string | null) => !draft.userId || draft.userId === userId;
 
 export function readSavedDraft(): SavedOrderDraft | null {
-  try { return parseDraft(localStorage.getItem(ORDER_DRAFT_KEY)); } catch { return null; }
+  try {
+    const draft = parseDraft(localStorage.getItem(ORDER_DRAFT_KEY));
+    if (draft && pendingPhotos?.draftId === draft.draftId) {
+      draft.items = draft.items.map(item => {
+        const file = pendingPhotos!.files.get(item.id);
+        return file && !item.imageUrl ? { ...item, imageFile: file, needsPhoto: undefined } : item;
+      });
+    }
+    return draft;
+  } catch { return null; }
 }
 export function writeSavedDraft(draft: Omit<SavedOrderDraft, "v" | "savedAt">) {
+  pendingPhotos = { draftId: draft.draftId, files: new Map(draft.items.filter(item => item.imageFile && !item.imageUrl).map(item => [item.id, item.imageFile!])) };
   try { localStorage.setItem(ORDER_DRAFT_KEY, serializeDraft(draft)); } catch { /* storage unavailable */ }
 }
 export function clearSavedDraft() {
+  pendingPhotos = null;
   try { localStorage.removeItem(ORDER_DRAFT_KEY); } catch { /* storage unavailable */ }
 }
 /** Where a customer lands after logging in: back to the order they had started, if any. */

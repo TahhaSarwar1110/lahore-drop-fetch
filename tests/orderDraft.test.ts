@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { draftBelongsTo, parseDraft, serializeDraft, summarizeItemsForLog } from "../src/utils/orderDraft";
+import { clearSavedDraft, readSavedDraft, writeSavedDraft, draftBelongsTo, parseDraft, serializeDraft, summarizeItemsForLog } from "../src/utils/orderDraft";
 import { isSafeTrackingLocation } from "../src/lib/metaTrackingPolicy";
 
 const id = "11111111-2222-4333-8444-555555555555";
@@ -10,6 +10,25 @@ const base = {
 };
 
 describe("order started before sign-up", () => {
+  test("clothing photo survives login navigation and replacing it clears the missing-photo state", () => {
+    const values = new Map<string, string>();
+    const previous = globalThis.localStorage;
+    globalThis.localStorage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => { values.set(key, value); }, removeItem: key => { values.delete(key); } } as Storage;
+    try {
+      const file = new File(["photo"], "dress.jpg", { type: "image/jpeg" });
+      writeSavedDraft({ ...base, items: [{ ...base.items[0], itemType: "Cloth", imageFile: file, needsPhoto: true }] });
+      expect(readSavedDraft()?.items[0].imageFile).toBe(file);
+      expect(readSavedDraft()?.items[0].needsPhoto).toBeUndefined();
+      expect(values.values().next().value).not.toContain("dress.jpg");
+      const replacement = new File(["new"], "new.jpg");
+      writeSavedDraft({ ...base, items: [{ ...base.items[0], itemType: "Cloth", imageFile: replacement }] });
+      expect(readSavedDraft()?.items[0].imageFile).toBe(replacement);
+      writeSavedDraft({ ...base, items: [{ ...base.items[0], itemType: "Cloth" }] });
+      expect(readSavedDraft()?.items[0].imageFile).toBeUndefined();
+      clearSavedDraft();
+      expect(readSavedDraft()).toBeNull();
+    } finally { globalThis.localStorage = previous; }
+  });
   test("items, step and delivery details survive a login or reload", () => {
     const restored = parseDraft(serializeDraft(base, 1_000), 2_000);
     expect(restored?.items).toHaveLength(1);

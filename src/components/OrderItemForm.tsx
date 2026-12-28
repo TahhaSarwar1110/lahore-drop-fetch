@@ -34,9 +34,11 @@ interface OrderItemFormProps {
   onCancel?: () => void;
   /** Place Order before sign-up: keep a chosen photo in memory and upload it once the account exists. */
   allowDeferredPhoto?: boolean;
+  /** Persist a replacement photo immediately for an existing order item. */
+  onPhotoChange?: (itemId: string, file: File | null) => void;
 }
 
-export const OrderItemForm = ({ onAddItem, initialItem, submitLabel, onCancel, allowDeferredPhoto = false }: OrderItemFormProps) => {
+export const OrderItemForm = ({ onAddItem, initialItem, submitLabel, onCancel, allowDeferredPhoto = false, onPhotoChange }: OrderItemFormProps) => {
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
   const [picking, setPicking] = useState(false);
@@ -146,7 +148,9 @@ export const OrderItemForm = ({ onAddItem, initialItem, submitLabel, onCancel, a
       return;
     }
     setImageFile(file);
+    setExistingImageUrl("");
     setLocalPreviewUrl(URL.createObjectURL(file));
+    if (initialItem) onPhotoChange?.(initialItem.id, file);
   };
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -195,6 +199,7 @@ export const OrderItemForm = ({ onAddItem, initialItem, submitLabel, onCancel, a
     setImageFile(null);
     setLocalPreviewUrl(null);
     setExistingImageUrl("");
+    if (initialItem) onPhotoChange?.(initialItem.id, null);
     if (fileInputRef.current) fileInputRef.current.value = "";
     if (cameraInputRef.current) cameraInputRef.current.value = "";
   };
@@ -247,7 +252,7 @@ export const OrderItemForm = ({ onAddItem, initialItem, submitLabel, onCancel, a
         });
         return;
       }
-      if (user) {
+      if (user && !allowDeferredPhoto) {
         try {
           imageUrl = await uploadOrderImage(user.id, imageFile);
         } catch (uploadError) {
