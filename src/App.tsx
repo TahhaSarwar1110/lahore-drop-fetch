@@ -9,6 +9,7 @@ import { AdvertisingPrivacy } from "@/components/AdvertisingPrivacy";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Home from "./pages/Home";
+import StartOrder from "./pages/StartOrder";
 import { PushOptInBanner } from "./components/notifications/PushOptInBanner";
 import { WhatsAppSupportShortcut } from "./components/WhatsAppSupportButton";
 import { Seo } from "./components/Seo";
@@ -16,7 +17,6 @@ import { SiteInsights } from "./components/SiteInsights";
 
 const HowItWorks = lazy(() => import("./pages/HowItWorks"));
 const PakistaniShoppingGuide = lazy(() => import("./pages/PakistaniShoppingGuide"));
-const StartOrder = lazy(() => import("./pages/StartOrder"));
 const Signup = lazy(() => import("./pages/Signup"));
 const Login = lazy(() => import("./pages/Login"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));

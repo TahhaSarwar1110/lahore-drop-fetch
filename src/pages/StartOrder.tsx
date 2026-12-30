@@ -3,8 +3,8 @@ import { ArrowRight, BadgeCheck, Camera, ClipboardList, MessageCircle, Truck } f
 import { Button } from "@/components/ui/button";
 import { Footer } from "@/components/Footer";
 import { BUSINESS_WHATSAPP_NUMBER, buildWhatsAppUrl } from "@/utils/whatsapp";
-import logo from "@/assets/tabedaar-logo.png";
-import heroBg from "@/assets/tabedar-hero-bg.jpg";
+import logo from "@/assets/tabedaar-logo.webp";
+import heroBg from "@/assets/tabedar-hero-bg.webp";
 
 const WHATSAPP_MESSAGE = "Hi Tabedaar, I saw your ad and would like to ask about an order.";
 
@@ -41,14 +41,14 @@ const StartOrder = () => (
     <header className="bg-white border-b border-border safe-area-top">
       <div className="container mx-auto flex items-center justify-center px-4 py-3">
         <Link to="/" aria-label="Tabedaar.com home">
-          <img src={logo} alt="Tabedaar.com" className="h-10 sm:h-12 w-auto object-contain" />
+          <img src={logo} alt="Tabedaar.com" width={480} height={85} className="h-10 sm:h-12 w-auto object-contain" />
         </Link>
       </div>
     </header>
 
     <main className="flex-1">
       <section className="relative overflow-hidden bg-primary text-primary-foreground">
-        <img src={heroBg} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover opacity-20" fetchPriority="high" />
+        <img src={heroBg} alt="" aria-hidden="true" width={1280} height={1280} className="absolute inset-0 h-full w-full object-cover opacity-20" fetchPriority="high" />
         <div className="relative container mx-auto max-w-3xl px-4 py-12 sm:py-20 text-center space-y-6">
           <p className="text-sm font-semibold uppercase tracking-wide text-secondary">Your personal shopper in Lahore</p>
           <h1 className="text-3xl sm:text-5xl font-bold leading-tight text-white">

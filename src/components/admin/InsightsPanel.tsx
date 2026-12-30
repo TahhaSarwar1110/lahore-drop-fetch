@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { KPICard } from "@/components/admin/reports/KPICard";
 import { ChartCard } from "@/components/admin/reports/ChartCard";
-import { pct } from "@/lib/siteInsightsRules";
+import { getInsightsPeriod, pct } from "@/lib/siteInsightsRules";
 
 type Funnel = { visits: number; saw_signup: number; signups: number; saw_order: number; orders: number };
 type Insights = {
@@ -28,7 +28,7 @@ type Insights = {
   errors: { message: string | null; path: string; platform: string; count: number; visits: number; last_seen: string }[];
 };
 
-const RANGES = ["7", "30", "90"];
+const RANGES = ["today", "7", "30", "90"];
 const seconds = (ms: number | null | undefined) => ms == null ? "—" : `${(ms / 1000).toFixed(1)} s`;
 const title = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 const speedLabel = (ms: number | null | undefined) => ms == null ? "Not measured yet" : ms <= 2500 ? "Fast" : ms <= 4000 ? "Needs improvement" : "Slow";
@@ -61,12 +61,11 @@ function FunnelSteps({ heading, data }: { heading: string; data: Funnel }) {
 
 export function InsightsPanel() {
   const [params, setParams] = useSearchParams();
-  const days = RANGES.includes(params.get("insights") ?? "") ? params.get("insights")! : "30";
+  const range = RANGES.includes(params.get("insights") ?? "") ? params.get("insights")! : "30";
   const insights = useQuery({
-    queryKey: ["site-insights", days],
+    queryKey: ["site-insights", range],
     queryFn: async () => {
-      const to = new Date();
-      const from = new Date(to.getTime() - Number(days) * 86400000);
+      const { from, to } = getInsightsPeriod(range);
       const { data, error } = await supabase.rpc("get_site_insights", { p_from: from.toISOString(), p_to: to.toISOString() });
       if (error) throw error;
       return data as unknown as Insights;
@@ -89,9 +88,10 @@ export function InsightsPanel() {
           <p className="text-muted-foreground">Anonymous counts of website visits, ad arrivals, app openings and what visitors experience. Staff screens and preview visits are not counted.</p>
         </div>
         <div className="flex gap-2">
-          <Select value={days} onValueChange={value => setParams(previous => { previous.set("insights", value); return previous; }, { replace: true })}>
+          <Select value={range} onValueChange={value => setParams(previous => { previous.set("insights", value); return previous; }, { replace: true })}>
             <SelectTrigger className="w-[150px]" aria-label="Insights period"><SelectValue /></SelectTrigger>
             <SelectContent>
+              <SelectItem value="today">Today</SelectItem>
               <SelectItem value="7">Last 7 days</SelectItem>
               <SelectItem value="30">Last 30 days</SelectItem>
               <SelectItem value="90">Last 90 days</SelectItem>

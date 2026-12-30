@@ -88,3 +88,18 @@ export function safeErrorMessage(message: unknown) {
 }
 
 export const pct = (part: number, whole: number) => whole > 0 ? Math.round((part / whole) * 100) : 0;
+
+/** Insights periods use Pakistan's calendar day for Today; other options are rolling day windows. */
+export function getInsightsPeriod(range: string, now = new Date()) {
+  const to = new Date(now);
+  if (range === "today") {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: "Asia/Karachi", year: "numeric", month: "2-digit", day: "2-digit",
+    }).formatToParts(now);
+    const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+    const from = new Date(Date.UTC(Number(values.year), Number(values.month) - 1, Number(values.day)) - 5 * 60 * 60 * 1000);
+    return { from, to };
+  }
+  const days = range === "7" || range === "90" ? Number(range) : 30;
+  return { from: new Date(to.getTime() - days * 86400000), to };
+}

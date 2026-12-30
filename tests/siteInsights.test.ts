@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { deviceType, insightPath, readAttribution, safeErrorMessage, shouldRecordInsights } from "../src/lib/siteInsightsRules";
+import { deviceType, getInsightsPeriod, insightPath, readAttribution, safeErrorMessage, shouldRecordInsights } from "../src/lib/siteInsightsRules";
 
 describe("site insights rules", () => {
   test("staff screens are not counted and order IDs never reach the stored page", () => {
@@ -46,6 +46,16 @@ describe("site insights rules", () => {
   test("error text is stripped of emails, long numbers and address parameters", () => {
     expect(safeErrorMessage("Failed for a.b@mail.com 03013267622 at https://x.com/a?token=abc")).toBe("Failed for [email] [number] at https://x.com/a");
     expect(safeErrorMessage("x".repeat(500))).toHaveLength(200);
+  });
+
+  test("Today starts at midnight in Pakistan, while other ranges stay rolling", () => {
+    const now = new Date("2026-12-30T20:32:00.000Z");
+    const today = getInsightsPeriod("today", now);
+    expect(today.from.toISOString()).toBe("2026-12-30T19:00:00.000Z");
+    expect(today.to.toISOString()).toBe(now.toISOString());
+    expect(getInsightsPeriod("today", new Date("2026-12-30T18:59:00.000Z")).from.toISOString()).toBe("2026-12-29T19:00:00.000Z");
+    expect(getInsightsPeriod("7", now).from.toISOString()).toBe("2026-12-23T20:32:00.000Z");
+    expect(getInsightsPeriod("unknown", now).from.toISOString()).toBe("2026-11-30T20:32:00.000Z");
   });
 
   test("device type", () => {
